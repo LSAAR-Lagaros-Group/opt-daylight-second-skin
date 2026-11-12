@@ -1,20 +1,78 @@
-# 🏗 Optimization Project Template
-**Research Focus:** Structural Optimization & Computational Mechanics
+# 🏗 T.O.DAY – Topology Optimization for Daylight
+
+**Research Focus:** Daylight Topology Optimization & Computational Design
 
 ## 📋 Project Overview
-*Enter a brief description of the objective function, constraints, and the optimization algorithm used (e.g., SLP, GA, Beso).*
+
+T.O.DAY is a design tool for the daylight remediation of rooms behind glass façades. A second skin of small 3D-printed elements is placed in front of the glazing, and the tool decides which elements stay solid and which become void.
+
+- **Design variables:** state of each element of the second skin, $x_e \in \{0,1\}$ (1 = solid, 0 = void).
+- **Objective function:** minimize the standard deviation of Useful Daylight Illuminance (UDI) over the work plane (uniformity).
+- **Constraints:** mean UDI over the work plane ≥ target value; elements of the perimeter frame (optional) always solid.
+- **Algorithm:** bi-directional evolutionary structural optimization (BESO) logic.
+  - Sensitivities combine a pre-calculated illuminance map of each element with the current under-/over-lit state of each sensor.
+  - Sensitivities are filtered over neighbouring elements and averaged with the previous iteration.
+  - The optimization is repeated several times; the final design keeps void the elements that were void in most runs (frequency map).
+- **Solver:** Radiance (annual simulation through Honeybee in Grasshopper), used as a black box.
+
+Related publication:
+
+> Gonidakis, D. N., Lagaros, N. D. *Topology Optimization for Daylight Remediation: A Second-Skin Retrofitting Approach for Glass Facades.* Building and Environment (in preparation).
 
 ## ⚙️ Technical Stack
-* **Language/Version:** (e.g., C++ 17, MATLAB R2024a)
-* **Libraries/Solvers:** (e.g., Eigen, IPOPT, Gurobi)
-* **Compiler:** (e.g., GCC, MSVC)
+
+* **Language/Version:** Python 3 (standard library only)
+* **Libraries/Solvers:** Radiance, through Ladybug Tools / Honeybee in Rhino + Grasshopper
+* **Compiler:** not applicable (interpreted)
 
 ## 📁 Directory Structure
+
 * `/src`: Main solver and source code.
-* `/include`: Header files (if applicable).
-* `/benchmarks`: Standard test cases and structural models.
-* `/docs`: Mathematical formulations and LaTeX notes.
+  * `main.py` – runs everything: optimization runs, frequency map, final design
+  * `config.py` – all settings: grid size, file paths, optimization parameters, switches
+  * `precalc.py` – pre-calculation maps, noise threshold, coefficient of variation, initial design
+  * `beso.py` – sensitivities, filter, history averaging, BESO update, convergence check
+  * `grasshopper.py` – reading/writing CSV files and communication with Grasshopper
+* `/include`: not applicable.
+* `/benchmarks`: Case study of the paper – narrow-front (3 × 6 × 3 m) and wide-front (6 × 3 × 3 m) rooms in Athens, east and south orientation (Grasshopper definitions and pre-calculation data).
+* `/docs`: Mathematical formulation, algorithm flowchart and pseudocode (LaTeX).
 
 ## 🚀 Execution Instructions
-1. Navigate to `/src`.
-2. Run the main command: `[Enter command here]`
+
+1. Run the pre-calculation in Grasshopper: one mean-illuminance file per element (e.g. `average{e}_.csv`).
+2. Set the paths and parameters in `src/config.py` (`N_COLS = 20` for the narrow-front room, `40` for the wide-front room).
+3. Start the Grasshopper loop.
+4. Navigate to `/src`.
+5. Run the main command: `python main.py`
+
+Test first with `R = 1` and `MAX_ITER = 3` to check that the loop closes correctly.
+
+## 🔄 Communication with Grasshopper
+
+Python and Grasshopper exchange CSV files. In every iteration:
+
+1. Python writes the current design → `DESIGN_FILE` (1 = solid, 0 = void)
+2. Grasshopper reads it, runs Radiance and writes → `UDI_FILE`, `UDI_LOW_FILE`, `UDI_UP_FILE`
+3. Grasshopper writes **last** a small flag file → `DONE_FILE`
+4. Python waits for `DONE_FILE`, reads the three results and continues.
+
+File names may contain `{r}` (run number) and `{k}` (iteration number), so every iteration has its own files. Full paths are recommended, so that Python and Grasshopper read and write the same folder.
+
+## 📐 Conventions
+
+* **Element numbering:** column by column, each column from bottom to top, starting from 0 (`column = e // N_ROWS`, `row = e % N_ROWS`).
+* **Design file layout:** each line is one column of the façade, from bottom to top.
+* **Sensors:** any order, as long as the pre-calculation and the optimization loop use the same sensor grid. The order of the Honeybee sensor grid may differ between rooms, so use the sensor coordinates when plotting maps outside Grasshopper.
+* **Negative illuminance values** in the pre-calculation (Radiance noise) are kept on purpose.
+
+## 📊 Output (folder `results`)
+
+* `design_run{r}.csv` – design of each run
+* `frequency_map.csv` – share of runs in which each element is void
+* `final_design.csv` – final design
+* `log.csv` – mean UDI, standard deviation of UDI and number of solid elements per iteration
+
+## 👥 Authors
+
+Dimitrios N. Gonidakis, Nikos D. Lagaros
+VELTION – Research Group of Prof. Nikos Lagaros, National Technical University of Athens
