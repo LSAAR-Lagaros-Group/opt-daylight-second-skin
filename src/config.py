@@ -1,0 +1,51 @@
+"""
+T.O.DAY - settings.
+Every other file reads its settings from here. Change values only in this file.
+"""
+
+# ------------------------------------------------------------------
+# Facade grid
+# ------------------------------------------------------------------
+N_ROWS = 20            # elements in height
+N_COLS = 20            # elements in width (20 narrow facade, 40 wide facade)
+ELEMENT_SIZE = 0.15    # m
+
+# ------------------------------------------------------------------
+# Files
+# {e} = element number, {r} = run number, {k} = iteration number
+# ------------------------------------------------------------------
+PRECALC_FILE = "precalc/lux_{e}_.csv"        # mean illuminance map of element e (pre-runs)
+
+DESIGN_FILE = "loop/design_r{r}_k{k}.csv"    # written by Python, read by Grasshopper
+UDI_FILE = "loop/UDI_r{r}_k{k}.csv"          # written by Grasshopper
+UDI_LOW_FILE = "loop/UDIlow_r{r}_k{k}.csv"   # written by Grasshopper
+UDI_UP_FILE = "loop/UDIup_r{r}_k{k}.csv"     # written by Grasshopper
+DONE_FILE = "loop/done_r{r}_k{k}.txt"        # written LAST by Grasshopper
+
+OUT_DIR = "results"
+
+# ------------------------------------------------------------------
+# Optimization parameters (Table 1)
+# ------------------------------------------------------------------
+UDI_TARGET = 80.0      # target mean UDI (%)
+ER0 = 0.10             # initial removal rate
+ER = 0.01              # evolutionary rate
+R_MIN = 0.30           # filter radius (m)
+M = 5                  # number of iterations compared for convergence
+TAU = 0.001            # convergence tolerance (0.1 %)
+R = 30                 # number of runs
+F_STAR = 0.5           # frequency threshold
+EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
+MAX_ITER = 200         # safety limit of iterations in one run
+
+# ------------------------------------------------------------------
+# Switches
+# ------------------------------------------------------------------
+USE_FRAME = True       # True: the perimeter ring of elements always stays solid
+USE_HISTORY = True     # True: average sensitivities with the previous iteration (Eq. 11)
+
+# ------------------------------------------------------------------
+# Waiting for Grasshopper
+# ------------------------------------------------------------------
+POLL_SECONDS = 5       # how often Python checks for the DONE file
+TIMEOUT_MINUTES = 30   # stop if Grasshopper gives no result for this long
