@@ -3,9 +3,10 @@ T.O.DAY - reading and writing files, and communication with Grasshopper.
 
 One iteration:
     1. Python writes the current design            -> DESIGN_FILE
-    2. Grasshopper runs Radiance and writes         -> UDI_FILE, UDI_LOW_FILE, UDI_UP_FILE
-    3. Grasshopper writes LAST a small flag file    -> DONE_FILE
-    4. Python waits for DONE_FILE, then reads the three result files.
+    2. Grasshopper runs Radiance and writes ONE file with UDI, UDI_low and UDI_up
+                                                    -> RESULTS_FILE
+    3. (optional) Grasshopper writes LAST a flag    -> DONE_FILE
+    4. Python waits, then reads the three metrics from the results file.
 """
 import os
 import time
@@ -54,19 +55,62 @@ def write_design(x, r, k):
         f.write(",".join(str(int(value)) for value in x) + "\r\n")
 
 
+def split_results(path):
+    """Read the single results file of one simulation and return its three lists,
+    in the order given by RESULTS_ORDER. Accepted layouts:
+    - three lines, one metric per line (S values each)
+    - S lines with three values each (one metric per column)
+    - one list with the three metrics one after the other (3*S values)
+    Returns None if the file is not complete yet."""
+    rows = []
+    with open(path) as f:
+        for line in f:
+            values = [float(v) for v in line.strip().split(",") if v.strip() != ""]
+            if values:
+                rows.append(values)
+    if not rows:
+        return None
+
+    if len(rows) == 3 and len(rows[0]) == len(rows[1]) == len(rows[2]) > 3:
+        parts = rows                                           # one metric per line
+    elif all(len(row) == 3 for row in rows):
+        parts = [[row[i] for row in rows] for i in range(3)]   # one metric per column
+    else:
+        flat = [v for row in rows for v in row]                # three metrics in a row
+        if len(flat) % 3 != 0:
+            return None
+        n = len(flat) // 3
+        parts = [flat[0:n], flat[n:2 * n], flat[2 * n:3 * n]]
+
+    by_name = dict(zip(config.RESULTS_ORDER, parts))
+    return by_name["UDI"], by_name["UDI_low"], by_name["UDI_up"]
+
+
 def wait_for_results(r, k):
-    """Wait until Grasshopper writes the DONE file, then read the three results."""
-    done_path = config.DONE_FILE.format(r=r, k=k)
+    """Wait for the results file of Grasshopper and read UDI, UDI_low and UDI_up.
+    If DONE_FILE is given, Python waits for it; otherwise it waits until the results
+    file exists and stops changing in size (Grasshopper has finished writing)."""
+    path = config.RESULTS_FILE.format(r=r, k=k)
+    done_path = config.DONE_FILE.format(r=r, k=k) if config.DONE_FILE != "" else None
     start = time.time()
-    while not os.path.exists(done_path):
-        minutes = (time.time() - start) / 60
-        if minutes > config.TIMEOUT_MINUTES:
+    last_size = -1
+    while True:
+        if (time.time() - start) / 60 > config.TIMEOUT_MINUTES:
             raise TimeoutError("No results from Grasshopper for run %d, iteration %d" % (r, k))
+        if done_path is not None:
+            if os.path.exists(done_path):
+                break
+        elif os.path.exists(path):
+            size = os.path.getsize(path)
+            if size > 0 and size == last_size:
+                break
+            last_size = size
         time.sleep(config.POLL_SECONDS)
 
-    udi = read_values(config.UDI_FILE.format(r=r, k=k))
-    udi_low = read_values(config.UDI_LOW_FILE.format(r=r, k=k))
-    udi_up = read_values(config.UDI_UP_FILE.format(r=r, k=k))
+    results = split_results(path)
+    if results is None:
+        raise ValueError("Results file is incomplete or has an unexpected layout: %s" % path)
+    udi, udi_low, udi_up = results
 
     # put the loop results in the sensor order of the pre-runs (see check_sensor_alignment)
     if SENSOR_ORDER is not None:

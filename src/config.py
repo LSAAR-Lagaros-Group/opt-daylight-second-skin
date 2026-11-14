@@ -25,11 +25,12 @@ LOOP_DIR = os.path.join(BASE_DIR, "loop")               # exchange folder with G
 PRECALC_FILE = os.path.join(CASE_DIR, "precalc", "average{e}_.csv")
 
 # exchange with Grasshopper   ({r} = run number, {k} = iteration number)
-DESIGN_FILE = os.path.join(LOOP_DIR, "design_r{r}_k{k}.csv")   # written by Python
-UDI_FILE = os.path.join(LOOP_DIR, "UDI_r{r}_k{k}.csv")         # written by Grasshopper
-UDI_LOW_FILE = os.path.join(LOOP_DIR, "UDIlow_r{r}_k{k}.csv")  # written by Grasshopper
-UDI_UP_FILE = os.path.join(LOOP_DIR, "UDIup_r{r}_k{k}.csv")    # written by Grasshopper
-DONE_FILE = os.path.join(LOOP_DIR, "done_r{r}_k{k}.txt")       # written LAST by Grasshopper
+DESIGN_FILE = os.path.join(LOOP_DIR, "design_r{r}_k{k}.csv")    # written by Python
+RESULTS_FILE = os.path.join(LOOP_DIR, "results_r{r}_k{k}.csv")  # written by Grasshopper:
+                                                                # UDI, UDI low and UDI up in ONE file
+RESULTS_ORDER = ["UDI", "UDI_low", "UDI_up"]   # order of the three metrics in the results file
+DONE_FILE = ""   # optional flag written LAST by Grasshopper, e.g. os.path.join(LOOP_DIR, "done_r{r}_k{k}.txt")
+                 # "" = Python waits until the results file stops changing
 
 # results of this case (a separate folder for the test)
 OUT_DIR = os.path.join(CASE_DIR, "results_test" if TEST else "results")
