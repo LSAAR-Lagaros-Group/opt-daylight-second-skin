@@ -24,6 +24,18 @@ DONE_FILE = "loop/done_r{r}_k{k}.txt"        # written LAST by Grasshopper
 
 OUT_DIR = "results"
 
+# Sensor coordinates: x,y of every sensor, one line per sensor (export from the Honeybee grid).
+# SENSOR_FILE      : from the PRE-RUN model, in the order of the pre-run files
+# LOOP_SENSOR_FILE : from the OPTIMIZATION model, in the order of the UDI files of the loop
+# With both files, main.py checks that the sensors match (and reorders the loop results
+# if only the order differs). SENSOR_FILE is also used to draw UDI maps in report.py.
+# Leave "" to skip.
+SENSOR_FILE = ""
+LOOP_SENSOR_FILE = ""
+SENSOR_TOLERANCE = 0.001   # m, two points closer than this are the same sensor
+
+EVALUATE_FINAL = True  # simulate the final design once (files with run 0, iteration 0)
+
 # ------------------------------------------------------------------
 # Optimization parameters (Table 1)
 # ------------------------------------------------------------------

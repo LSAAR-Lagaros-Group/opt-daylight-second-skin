@@ -10,7 +10,7 @@ import config
 from precalc import load_precalc, noise_threshold, coefficient_of_variation, initial_design, mean_and_std
 from beso import (frame_elements, build_filter, sensitivities, apply_filter,
                   average_with_previous, update_design, is_converged)
-from grasshopper import write_design, wait_for_results, save_grid
+from grasshopper import write_design, wait_for_results, save_grid, check_sensor_alignment
 
 
 def run_optimization(r, E, cv, frame, neighbours, log):
@@ -133,6 +133,7 @@ def main():
     neighbours = build_filter()
     print("Pre-calculation loaded: %d elements, %d sensors, eps = %.4f lx"
           % (len(E), len(E[0]), eps))
+    check_sensor_alignment(len(E[0]))
 
     # R optimization runs
     n_elements = len(E)
@@ -177,6 +178,21 @@ def main():
     save_grid(F, os.path.join(config.OUT_DIR, "frequency_map.csv"), "{:.3f}")
     save_grid(X_final, os.path.join(config.OUT_DIR, "final_design.csv"))
     print("Final design: %d solid elements of %d" % (sum(X_final), n_elements))
+
+    # Evaluation of the final design: it comes from the frequency map,
+    # so it has never been simulated. Run = 0, iteration = 0 in the file names.
+    if config.EVALUATE_FINAL:
+        write_design(X_final, 0, 0)
+        udi, udi_low, udi_up = wait_for_results(0, 0)
+        mean_udi, sigma_udi = mean_and_std(udi)
+        with open(os.path.join(config.OUT_DIR, "udi_final.csv"), "w") as f:
+            for value in udi:
+                f.write("%.3f\n" % value)
+        with open(os.path.join(config.OUT_DIR, "final_evaluation.csv"), "w") as f:
+            f.write("mean_UDI,sigma_UDI,target_met,n_solid\n")
+            f.write("%.3f,%.3f,%d,%d\n" % (mean_udi, sigma_udi,
+                                          int(mean_udi >= config.UDI_TARGET), sum(X_final)))
+        print("Final design evaluated: mean UDI %.2f, sigma %.2f" % (mean_udi, sigma_udi))
 
     # Figures and summary numbers for the paper (needs matplotlib)
     try:
