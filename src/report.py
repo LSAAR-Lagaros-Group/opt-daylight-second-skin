@@ -1,0 +1,233 @@
+"""
+T.O.DAY - figures and summary numbers from the results folder.
+
+Runs automatically at the end of main.py, or on its own at any time:
+    python report.py
+
+Reads (folder OUT_DIR):  log.csv, runs_summary.csv, design_run{r}.csv,
+                         frequency_map.csv, final_design.csv
+Writes (same folder):    convergence.png / .pdf      mean UDI, sigma UDI and solid share per iteration
+                         frequency_and_final.png / .pdf
+                         designs_all_runs.png / .pdf
+                         report.txt                  numbers for the paper
+
+Needs matplotlib:  pip install matplotlib
+"""
+import os
+import glob
+import config
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
+
+INK = "#1a1a1a"
+MUTED = "#666666"
+LINE = "#1f5f8b"
+TARGET = "#b42318"
+SEQ = LinearSegmentedColormap.from_list("seq", ["#ffffff", "#c6dbef", "#6baed6", "#2171b5", "#08306b"])
+SOLID_VOID = ListedColormap(["#ffffff", "#3a3a3a"])     # 0 = void (white), 1 = solid (dark)
+
+plt.rcParams.update({"font.family": "sans-serif", "font.size": 8, "axes.linewidth": 0.6,
+                     "axes.edgecolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
+                     "pdf.fonttype": 42})
+
+
+# ------------------------------------------------------------------
+# Reading
+# ------------------------------------------------------------------
+def read_table(path):
+    """CSV with a header line -> list of dictionaries."""
+    rows = []
+    with open(path) as f:
+        header = f.readline().strip().split(",")
+        for line in f:
+            values = line.strip().split(",")
+            if len(values) == len(header):
+                rows.append(dict(zip(header, values)))
+    return rows
+
+
+def read_grid(path):
+    """Grid file of save_grid (one line per facade column, bottom -> top)
+    -> image[row][col] with row 0 at the bottom."""
+    columns = []
+    with open(path) as f:
+        for line in f:
+            if line.strip() != "":
+                columns.append([float(v) for v in line.strip().split(",")])
+    n_cols, n_rows = len(columns), len(columns[0])
+    image = []
+    for row in range(n_rows):
+        image.append([columns[col][row] for col in range(n_cols)])
+    return image
+
+
+def facade_extent():
+    s = config.ELEMENT_SIZE
+    return [0, config.N_COLS * s, 0, config.N_ROWS * s]
+
+
+def save(fig, name):
+    for ext in ("png", "pdf"):
+        fig.savefig(os.path.join(config.OUT_DIR, name + "." + ext), dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+# ------------------------------------------------------------------
+# Figures
+# ------------------------------------------------------------------
+def convergence_figure(log):
+    n_elements = config.N_ROWS * config.N_COLS
+    runs = sorted(set(int(row["run"]) for row in log))
+
+    fig, axes = plt.subplots(3, 1, figsize=(6.5, 6.0), sharex=True)
+    for r in runs:
+        rows = [row for row in log if int(row["run"]) == r]
+        k = [int(row["iteration"]) for row in rows]
+        axes[0].plot(k, [float(row["mean_UDI"]) for row in rows], color=LINE, lw=0.8, alpha=0.5)
+        axes[1].plot(k, [float(row["sigma_UDI"]) for row in rows], color=LINE, lw=0.8, alpha=0.5)
+        axes[2].plot(k, [100.0 * int(row["n_solid"]) / n_elements for row in rows],
+                     color=LINE, lw=0.8, alpha=0.5)
+
+    axes[0].axhline(config.UDI_TARGET, color=TARGET, lw=1.0, ls="--")
+    axes[0].text(0.99, config.UDI_TARGET, "target", color=TARGET, ha="right", va="bottom",
+                 transform=axes[0].get_yaxis_transform(), fontsize=7)
+    axes[0].set_ylabel("Mean UDI (%)")
+    axes[1].set_ylabel(r"$\sigma_{UDI}$ (%)")
+    axes[2].set_ylabel("Solid elements (%)")
+    axes[2].set_xlabel("Iteration")
+    for ax in axes:
+        ax.grid(True, color="#dddddd", lw=0.5)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+    axes[0].set_title("Convergence of %d runs" % len(runs), loc="left", color=INK, fontsize=9)
+    save(fig, "convergence")
+
+
+def frequency_and_final_figure():
+    F = read_grid(os.path.join(config.OUT_DIR, "frequency_map.csv"))
+    X = read_grid(os.path.join(config.OUT_DIR, "final_design.csv"))
+    ext = facade_extent()
+
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 3.4))
+    im = axes[0].imshow(F, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=1,
+                        interpolation="nearest")
+    axes[0].set_title("(a) Void frequency $F_e$", loc="left", color=INK, fontsize=9)
+    cb = fig.colorbar(im, ax=axes[0], fraction=0.046, pad=0.03)
+    cb.set_label("$F_e$")
+    cb.outline.set_linewidth(0.5)
+
+    axes[1].imshow(X, origin="lower", extent=ext, cmap=SOLID_VOID, vmin=0, vmax=1,
+                   interpolation="nearest")
+    axes[1].set_title("(b) Final geometry ($F^* = %.2f$)" % config.F_STAR,
+                      loc="left", color=INK, fontsize=9)
+    for ax in axes:
+        ax.set_xlabel("Width (m)")
+        ax.set_ylabel("Height (m)")
+    fig.tight_layout()
+    save(fig, "frequency_and_final")
+
+
+def all_designs_figure():
+    files = glob.glob(os.path.join(config.OUT_DIR, "design_run*.csv"))
+    files.sort(key=lambda p: int(os.path.basename(p)[len("design_run"):-4]))
+    if not files:
+        return
+    n = len(files)
+    n_cols = min(10, n)
+    n_rows = (n + n_cols - 1) // n_cols
+    ext = facade_extent()
+    aspect = (ext[3] - ext[2]) / (ext[1] - ext[0])
+
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(1.0 * n_cols, 1.0 * n_rows * aspect + 0.3),
+                             squeeze=False)
+    for i in range(n_rows * n_cols):
+        ax = axes[i // n_cols][i % n_cols]
+        ax.set_xticks([])
+        ax.set_yticks([])
+        if i < n:
+            ax.imshow(read_grid(files[i]), origin="lower", extent=ext, cmap=SOLID_VOID,
+                      vmin=0, vmax=1, interpolation="nearest")
+            ax.set_title("run %d" % (i + 1), fontsize=6, color=MUTED, pad=2)
+        else:
+            ax.axis("off")
+    save(fig, "designs_all_runs")
+
+
+# ------------------------------------------------------------------
+# Numbers for the paper
+# ------------------------------------------------------------------
+def run_diversity():
+    """Share of elements that differ between two runs, averaged over all pairs.
+    0 % means that all runs gave the same design."""
+    files = glob.glob(os.path.join(config.OUT_DIR, "design_run*.csv"))
+    designs = []
+    for path in files:
+        flat = []
+        for row in read_grid(path):
+            flat.extend(row)
+        designs.append(flat)
+    if len(designs) < 2:
+        return None
+    total, pairs = 0.0, 0
+    for i in range(len(designs)):
+        for j in range(i + 1, len(designs)):
+            different = 0
+            for a, b in zip(designs[i], designs[j]):
+                if a != b:
+                    different = different + 1
+            total = total + 100.0 * different / len(designs[i])
+            pairs = pairs + 1
+    return total / pairs
+
+
+def write_report(log, summary):
+    n_elements = config.N_ROWS * config.N_COLS
+    lines = []
+    R = len(summary)
+    iterations = [int(s["iterations"]) for s in summary]
+    met = [s for s in summary if s["target_met"] == "1"]
+    seconds = [float(row["seconds"]) for row in log]
+
+    lines.append("T.O.DAY report")
+    lines.append("Runs: %d" % R)
+    lines.append("Runs that met the UDI target (%.0f%%): %d of %d" % (config.UDI_TARGET, len(met), R))
+    lines.append("Iterations per run (K): mean %.1f, min %d, max %d"
+                 % (sum(iterations) / R, min(iterations), max(iterations)))
+    lines.append("Optimization simulations: %d (plus %d pre-runs)" % (len(log), n_elements))
+    if seconds:
+        lines.append("Time per optimization simulation: mean %.1f min"
+                     % (sum(seconds) / len(seconds) / 60.0))
+        lines.append("Total optimization time: %.1f h" % (sum(seconds) / 3600.0))
+    means = [float(s["mean_UDI"]) for s in summary]
+    sigmas = [float(s["sigma_UDI"]) for s in summary]
+    lines.append("Chosen designs: mean UDI %.1f-%.1f %%, sigma UDI %.1f-%.1f %%"
+                 % (min(means), max(means), min(sigmas), max(sigmas)))
+    diversity = run_diversity()
+    if diversity is not None:
+        lines.append("Run diversity (elements that differ between two runs): %.1f %%" % diversity)
+        if diversity == 0:
+            lines.append("WARNING: all runs gave the same design; the frequency map adds no information.")
+    X = read_grid(os.path.join(config.OUT_DIR, "final_design.csv"))
+    solid = sum(sum(row) for row in X)
+    lines.append("Final geometry: %d solid of %d elements (%.1f %% solid material)"
+                 % (solid, n_elements, 100.0 * solid / n_elements))
+
+    text = "\n".join(lines)
+    with open(os.path.join(config.OUT_DIR, "report.txt"), "w") as f:
+        f.write(text + "\n")
+    print(text)
+
+
+def make_report():
+    log = read_table(os.path.join(config.OUT_DIR, "log.csv"))
+    summary = read_table(os.path.join(config.OUT_DIR, "runs_summary.csv"))
+    convergence_figure(log)
+    frequency_and_final_figure()
+    all_designs_figure()
+    write_report(log, summary)
+
+
+if __name__ == "__main__":
+    make_report()

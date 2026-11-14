@@ -33,6 +33,7 @@ Related publication:
   * `precalc.py` – pre-calculation maps, noise threshold, coefficient of variation, initial design
   * `beso.py` – sensitivities, filter, history averaging, BESO update, convergence check
   * `grasshopper.py` – reading/writing CSV files and communication with Grasshopper
+  * `report.py` – convergence plots, frequency map and final geometry figures, summary numbers (needs matplotlib)
 * `/include`: not applicable.
 * `/benchmarks`: Case study of the paper – narrow-front (3 × 6 × 3 m) and wide-front (6 × 3 × 3 m) rooms in Athens, east and south orientation (Grasshopper definitions and pre-calculation data).
 * `/docs`: Mathematical formulation, algorithm flowchart and pseudocode (LaTeX).
@@ -68,9 +69,13 @@ File names may contain `{r}` (run number) and `{k}` (iteration number), so every
 ## 📊 Output (folder `results`)
 
 * `design_run{r}.csv` – design of each run
+* `udi_run{r}.csv` – UDI of every sensor for the design chosen in each run
 * `frequency_map.csv` – share of runs in which each element is void
 * `final_design.csv` – final design
-* `log.csv` – mean UDI, standard deviation of UDI and number of solid elements per iteration
+* `log.csv` – phase, mean UDI, standard deviation of UDI, number of solid elements and simulation time per iteration
+* `runs_summary.csv` – one line per run: iterations, target met, chosen iteration, mean and standard deviation of UDI
+* `convergence.png/.pdf`, `frequency_and_final.png/.pdf`, `designs_all_runs.png/.pdf` – figures
+* `report.txt` – summary numbers (iterations, simulations, time, run diversity, material share)
 
 ## 👥 Authors
 
