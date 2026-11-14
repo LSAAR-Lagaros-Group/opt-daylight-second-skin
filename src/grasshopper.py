@@ -45,11 +45,13 @@ def save_grid(values, path, number_format="{}"):
 
 
 def write_design(x, r, k):
-    """Write the current design (1 = solid, 0 = void) for Grasshopper.
-    Same layout as numpy.savetxt('data.csv', x, delimiter=',') in the original TODAY.py:
-    one line per facade column, values from bottom to top."""
+    """Write the current design (1 = solid, 0 = void) for Grasshopper,
+    in the same format as the CSV files that Grasshopper exports (e.g. the averages):
+    one line, values separated by commas, value e = element e, Windows line ending."""
     path = config.DESIGN_FILE.format(r=r, k=k)
-    save_grid(x, path)
+    make_folder_for(path)
+    with open(path, "w", newline="") as f:
+        f.write(",".join(str(int(value)) for value in x) + "\r\n")
 
 
 def wait_for_results(r, k):
@@ -99,8 +101,8 @@ def check_sensor_alignment(n_sensors):
     - different points              -> stop with an error
     Skipped if one of the two files is not given."""
     global SENSOR_ORDER
-    if config.SENSOR_FILE == "" or config.LOOP_SENSOR_FILE == "":
-        print("Sensor alignment NOT checked (SENSOR_FILE or LOOP_SENSOR_FILE not given)")
+    if not os.path.exists(config.SENSOR_FILE) or not os.path.exists(config.LOOP_SENSOR_FILE):
+        print("Sensor alignment NOT checked (SENSOR_FILE or LOOP_SENSOR_FILE not found)")
         return
 
     pre = read_points(config.SENSOR_FILE)

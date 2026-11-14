@@ -9,6 +9,7 @@ Reads (folder OUT_DIR):  log.csv, runs_summary.csv, design_run{r}.csv,
 Writes (same folder):    convergence.png / .pdf      mean UDI, sigma UDI and solid share per iteration
                          frequency_and_final.png / .pdf
                          designs_all_runs.png / .pdf
+                         udi_map_final.png / .pdf    only if SENSOR_FILE is set
                          report.txt                  numbers for the paper
 
 Needs matplotlib:  pip install matplotlib
@@ -155,6 +156,54 @@ def all_designs_figure():
     save(fig, "designs_all_runs")
 
 
+def read_values(path):
+    values = []
+    with open(path) as f:
+        for line in f:
+            for item in line.strip().split(","):
+                if item != "":
+                    values.append(float(item))
+    return values
+
+
+def udi_map_figure(udi_path, name, title):
+    """UDI map on the work plane. The position of every value comes from the
+    sensor coordinates (SENSOR_FILE), so the order of the sensors does not matter,
+    as long as the coordinates and the UDI file have the same order."""
+    xs, ys = [], []
+    with open(config.SENSOR_FILE) as f:
+        for line in f:
+            parts = [p for p in line.strip().split(",") if p != ""]
+            if len(parts) >= 2:
+                xs.append(round(float(parts[0]), 3))
+                ys.append(round(float(parts[1]), 3))
+    udi = read_values(udi_path)
+    if len(udi) != len(xs):
+        print("UDI map skipped: %d sensor coordinates but %d UDI values" % (len(xs), len(udi)))
+        return
+
+    x_levels = sorted(set(xs))
+    y_levels = sorted(set(ys))
+    image = [[float("nan")] * len(x_levels) for _ in y_levels]
+    for x, y, value in zip(xs, ys, udi):
+        image[y_levels.index(y)][x_levels.index(x)] = value
+
+    half_x = (x_levels[1] - x_levels[0]) / 2 if len(x_levels) > 1 else 0.5
+    half_y = (y_levels[1] - y_levels[0]) / 2 if len(y_levels) > 1 else 0.5
+    ext = [x_levels[0] - half_x, x_levels[-1] + half_x, y_levels[0] - half_y, y_levels[-1] + half_y]
+
+    fig, ax = plt.subplots(figsize=(4.0, 4.0))
+    im = ax.imshow(image, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=100,
+                   interpolation="nearest")
+    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
+    cb.set_label("UDI (%)")
+    cb.outline.set_linewidth(0.5)
+    ax.set_title(title, loc="left", color=INK, fontsize=9)
+    ax.set_xlabel("x (m)")
+    ax.set_ylabel("y (m)")
+    save(fig, name)
+
+
 # ------------------------------------------------------------------
 # Numbers for the paper
 # ------------------------------------------------------------------
@@ -213,6 +262,14 @@ def write_report(log, summary):
     solid = sum(sum(row) for row in X)
     lines.append("Final geometry: %d solid of %d elements (%.1f %% solid material)"
                  % (solid, n_elements, 100.0 * solid / n_elements))
+    final_path = os.path.join(config.OUT_DIR, "final_evaluation.csv")
+    if os.path.exists(final_path):
+        final = read_table(final_path)[0]
+        lines.append("Final geometry, simulated: mean UDI %.1f %%, sigma UDI %.1f %%, target met: %s"
+                     % (float(final["mean_UDI"]), float(final["sigma_UDI"]),
+                        "yes" if final["target_met"] == "1" else "no"))
+    else:
+        lines.append("Final geometry, simulated: not evaluated")
 
     text = "\n".join(lines)
     with open(os.path.join(config.OUT_DIR, "report.txt"), "w") as f:
@@ -226,6 +283,9 @@ def make_report():
     convergence_figure(log)
     frequency_and_final_figure()
     all_designs_figure()
+    final_udi = os.path.join(config.OUT_DIR, "udi_final.csv")
+    if os.path.exists(config.SENSOR_FILE) and os.path.exists(final_udi):
+        udi_map_figure(final_udi, "udi_map_final", "UDI of the final geometry")
     write_report(log, summary)
 
 

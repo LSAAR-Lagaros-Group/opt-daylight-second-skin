@@ -1,44 +1,59 @@
 """
 T.O.DAY - settings.
 Every other file reads its settings from here. Change values only in this file.
+
+To run a case, set ROOM and ORIENTATION below.
+To check that the loop with Grasshopper works, set TEST = True first.
 """
+import os
 
-# ------------------------------------------------------------------
-# Facade grid
-# ------------------------------------------------------------------
-N_ROWS = 20            # elements in height
-N_COLS = 20            # elements in width (20 narrow facade, 40 wide facade)
-ELEMENT_SIZE = 0.15    # m
+# ==================================================================
+# CASE  (change these three lines)
+# ==================================================================
+ROOM = "narrow"         # "narrow" (3 x 6 m, 20 x 20 elements) or "wide" (6 x 3 m, 40 x 20 elements)
+ORIENTATION = "east"    # "east" or "south"
+TEST = True             # True: short trial (1 run, 3 iterations, no final evaluation)
 
-# ------------------------------------------------------------------
-# Files
-# {e} = element number, {r} = run number, {k} = iteration number
-# ------------------------------------------------------------------
-PRECALC_FILE = "precalc/lux_{e}_.csv"        # mean illuminance map of element e (pre-runs)
+# ==================================================================
+# FOLDERS AND FILES  (set your own paths and names here)
+# ==================================================================
+BASE_DIR = r"C:\TODAY"                                  # main folder of the project
+CASE_DIR = os.path.join(BASE_DIR, ORIENTATION + "_" + ROOM)   # e.g. C:\TODAY\east_narrow
+LOOP_DIR = os.path.join(BASE_DIR, "loop")               # exchange folder with Grasshopper
 
-DESIGN_FILE = "loop/design_r{r}_k{k}.csv"    # written by Python, read by Grasshopper
-UDI_FILE = "loop/UDI_r{r}_k{k}.csv"          # written by Grasshopper
-UDI_LOW_FILE = "loop/UDIlow_r{r}_k{k}.csv"   # written by Grasshopper
-UDI_UP_FILE = "loop/UDIup_r{r}_k{k}.csv"     # written by Grasshopper
-DONE_FILE = "loop/done_r{r}_k{k}.txt"        # written LAST by Grasshopper
+# pre-runs of this case: mean illuminance map of element e   ({e} = element number)
+PRECALC_FILE = os.path.join(CASE_DIR, "precalc", "average{e}_.csv")
 
-OUT_DIR = "results"
+# exchange with Grasshopper   ({r} = run number, {k} = iteration number)
+DESIGN_FILE = os.path.join(LOOP_DIR, "design_r{r}_k{k}.csv")   # written by Python
+UDI_FILE = os.path.join(LOOP_DIR, "UDI_r{r}_k{k}.csv")         # written by Grasshopper
+UDI_LOW_FILE = os.path.join(LOOP_DIR, "UDIlow_r{r}_k{k}.csv")  # written by Grasshopper
+UDI_UP_FILE = os.path.join(LOOP_DIR, "UDIup_r{r}_k{k}.csv")    # written by Grasshopper
+DONE_FILE = os.path.join(LOOP_DIR, "done_r{r}_k{k}.txt")       # written LAST by Grasshopper
+
+# results of this case (a separate folder for the test)
+OUT_DIR = os.path.join(CASE_DIR, "results_test" if TEST else "results")
 
 # Sensor coordinates: x,y of every sensor, one line per sensor (export from the Honeybee grid).
 # SENSOR_FILE      : from the PRE-RUN model, in the order of the pre-run files
 # LOOP_SENSOR_FILE : from the OPTIMIZATION model, in the order of the UDI files of the loop
-# With both files, main.py checks that the sensors match (and reorders the loop results
-# if only the order differs). SENSOR_FILE is also used to draw UDI maps in report.py.
-# Leave "" to skip.
-SENSOR_FILE = ""
-LOOP_SENSOR_FILE = ""
+# If both files exist, main.py checks that the sensors match (and reorders the loop
+# results if only the order differs). SENSOR_FILE is also used for the UDI maps.
+# If a file does not exist, the check is skipped.
+SENSOR_FILE = os.path.join(BASE_DIR, "sensors_" + ROOM + "_precalc.csv")
+LOOP_SENSOR_FILE = os.path.join(BASE_DIR, "sensors_" + ROOM + "_loop.csv")
 SENSOR_TOLERANCE = 0.001   # m, two points closer than this are the same sensor
 
-EVALUATE_FINAL = True  # simulate the final design once (files with run 0, iteration 0)
+# ==================================================================
+# FACADE GRID  (set automatically from ROOM)
+# ==================================================================
+N_ROWS = 20                                  # elements in height
+N_COLS = 20 if ROOM == "narrow" else 40      # elements in width
+ELEMENT_SIZE = 0.15                          # m
 
-# ------------------------------------------------------------------
-# Optimization parameters (Table 1)
-# ------------------------------------------------------------------
+# ==================================================================
+# OPTIMIZATION PARAMETERS  (Table 1, the same for all cases)
+# ==================================================================
 UDI_TARGET = 80.0      # target mean UDI (%)
 ER0 = 0.10             # initial removal rate
 ER = 0.01              # evolutionary rate: net share of elements opened per iteration (phase 1)
@@ -51,15 +66,24 @@ F_STAR = 0.5           # frequency threshold
 EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
 MAX_ITER = 200         # safety limit of iterations in one run
 STALL_ITER = 20        # stop a run if the target is not met and mean UDI has not improved for this many iterations
+EVALUATE_FINAL = True  # simulate the final design once (files with run 0, iteration 0)
 
-# ------------------------------------------------------------------
-# Switches
-# ------------------------------------------------------------------
+# ==================================================================
+# SWITCHES
+# ==================================================================
 USE_FRAME = False      # True: the perimeter ring of elements always stays solid
 USE_HISTORY = True     # True: average sensitivities with the previous iteration (Eq. 11)
 
-# ------------------------------------------------------------------
-# Waiting for Grasshopper
-# ------------------------------------------------------------------
+# ==================================================================
+# WAITING FOR GRASSHOPPER
+# ==================================================================
 POLL_SECONDS = 5       # how often Python checks for the DONE file
 TIMEOUT_MINUTES = 30   # stop if Grasshopper gives no result for this long
+
+# ==================================================================
+# TEST MODE: overrides a few values for a short trial
+# ==================================================================
+if TEST:
+    R = 1
+    MAX_ITER = 3
+    EVALUATE_FINAL = False

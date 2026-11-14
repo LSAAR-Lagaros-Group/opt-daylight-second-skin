@@ -122,6 +122,11 @@ def save_summary(summaries, path):
 
 
 def main():
+    print("Case: %s %s%s" % (config.ORIENTATION, config.ROOM, "  (TEST)" if config.TEST else ""))
+    print("Results folder: %s" % config.OUT_DIR)
+    first = config.PRECALC_FILE.format(e=0)
+    if not os.path.exists(first):
+        raise FileNotFoundError("Pre-run file not found: %s (check BASE_DIR and PRECALC_FILE)" % first)
     if not os.path.exists(config.OUT_DIR):
         os.makedirs(config.OUT_DIR)
 
