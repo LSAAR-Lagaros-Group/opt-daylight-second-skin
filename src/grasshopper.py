@@ -45,7 +45,9 @@ def save_grid(values, path, number_format="{}"):
 
 
 def write_design(x, r, k):
-    """Write the current design (1 = solid, 0 = void) for Grasshopper."""
+    """Write the current design (1 = solid, 0 = void) for Grasshopper.
+    Same layout as numpy.savetxt('data.csv', x, delimiter=',') in the original TODAY.py:
+    one line per facade column, values from bottom to top."""
     path = config.DESIGN_FILE.format(r=r, k=k)
     save_grid(x, path)
 
