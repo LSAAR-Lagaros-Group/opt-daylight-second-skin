@@ -29,7 +29,8 @@ OUT_DIR = "results"
 # ------------------------------------------------------------------
 UDI_TARGET = 80.0      # target mean UDI (%)
 ER0 = 0.10             # initial removal rate
-ER = 0.01              # evolutionary rate
+ER = 0.01              # evolutionary rate: net share of elements opened per iteration (phase 1)
+AR = 0.005             # admission ratio: max share of elements restored per iteration (AR < ER)
 R_MIN = 0.30           # filter radius (m)
 M = 5                  # number of iterations compared for convergence
 TAU = 0.001            # convergence tolerance (0.1 %)
@@ -37,11 +38,12 @@ R = 30                 # number of runs
 F_STAR = 0.5           # frequency threshold
 EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
 MAX_ITER = 200         # safety limit of iterations in one run
+STALL_ITER = 20        # stop a run if the target is not met and mean UDI has not improved for this many iterations
 
 # ------------------------------------------------------------------
 # Switches
 # ------------------------------------------------------------------
-USE_FRAME = True       # True: the perimeter ring of elements always stays solid
+USE_FRAME = False      # True: the perimeter ring of elements always stays solid
 USE_HISTORY = True     # True: average sensitivities with the previous iteration (Eq. 11)
 
 # ------------------------------------------------------------------

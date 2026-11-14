@@ -91,29 +91,65 @@ def average_with_previous(alpha, alpha_previous):
     return averaged
 
 
-def update_design(x, alpha, frame):
-    """BESO update, ER*N changes in total:
-    - solid element with positive alpha (opening it lights underlit areas) -> void
-    - void element with negative alpha (it lights overlit areas)          -> solid
-    The largest |alpha| change first. Frame elements never change."""
-    n_elements = len(x)
-    n_changes = max(1, int(round(config.ER * n_elements)))
+def update_design(x, alpha, frame, mean_udi):
+    """BESO update in two phases.
 
-    candidates = []
+    Solid elements are ranked from the highest alpha (opening them brings
+    the most light where it is needed) and void elements from the lowest
+    alpha (closing them loses the least, or removes light where there is too much).
+
+    Phase 1 - mean UDI below the target: the skin opens at a fixed rate.
+        - ER*N solid elements with the highest alpha become void
+          (net change: the number of solid elements drops by ER*N)
+        - then up to AR*N exchanges: the next best solid element opens and
+          the worst void element closes, as long as this improves alpha
+
+    Phase 2 - mean UDI at or above the target: the volume stays constant.
+        - only the up to AR*N exchanges, so only the uniformity is improved
+
+    Removed = ER*N + restored in phase 1, removed = restored in phase 2.
+    Frame elements never change."""
+    n_elements = len(x)
+
+    solid = []
+    void = []
     for e in range(n_elements):
         if frame[e]:
             continue
-        if x[e] == 1 and alpha[e] > 0:
-            candidates.append((abs(alpha[e]), e))
-        if x[e] == 0 and alpha[e] < 0:
-            candidates.append((abs(alpha[e]), e))
-    candidates.sort(reverse=True)          # largest |alpha| first
+        if x[e] == 1:
+            solid.append((alpha[e], e))
+        else:
+            void.append((alpha[e], e))
+    solid.sort(reverse=True)   # best to open first (highest alpha)
+    void.sort()                # best to close first (lowest alpha)
+
+    if mean_udi < config.UDI_TARGET:
+        n_net = min(int(round(config.ER * n_elements)), len(solid))   # phase 1
+    else:
+        n_net = 0                                                      # phase 2
+    n_admission = int(round(config.AR * n_elements))
+
+    to_open = [e for a, e in solid[:n_net]]
+    to_close = []
+
+    # exchanges: open the next best solid, close the worst void,
+    # only while the opened element is better than the closed one
+    i = 0
+    while i < n_admission and n_net + i < len(solid) and i < len(void):
+        alpha_open, e_open = solid[n_net + i]
+        alpha_close, e_close = void[i]
+        if alpha_open <= alpha_close:
+            break
+        to_open.append(e_open)
+        to_close.append(e_close)
+        i = i + 1
 
     x_new = list(x)
-    chosen = candidates[:n_changes]
-    for value, e in chosen:
-        x_new[e] = 1 - x_new[e]
-    return x_new, len(chosen)
+    for e in to_open:
+        x_new[e] = 0
+    for e in to_close:
+        x_new[e] = 1
+    return x_new, len(to_open) + len(to_close)
 
 
 def is_converged(sigma_history):

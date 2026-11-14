@@ -23,6 +23,7 @@ def run_optimization(r, E, cv, frame, neighbours, log):
 
     sigma_history = []
     alpha_previous = None
+    last_improvement = 0
 
     for k in range(1, config.MAX_ITER + 1):
 
@@ -32,7 +33,8 @@ def run_optimization(r, E, cv, frame, neighbours, log):
 
         # 2. Evaluation (Eqs. 2-3)
         mean_udi, sigma_udi = mean_and_std(udi)
-        sigma_history.append(sigma_udi)
+        if mean_udi >= config.UDI_TARGET:
+            sigma_history.append(sigma_udi)    # only designs that meet the target
         log.append([r, k, mean_udi, sigma_udi, sum(x)])
         print("run %d  iter %d  mean UDI %.2f  sigma %.2f  solid %d"
               % (r, k, mean_udi, sigma_udi, sum(x)))
@@ -45,9 +47,15 @@ def run_optimization(r, E, cv, frame, neighbours, log):
         if fallback_mean is None or mean_udi > fallback_mean:
             fallback_x = list(x)
             fallback_mean = mean_udi
+            last_improvement = k
 
-        # 4. Convergence (Eq. 12)
-        if is_converged(sigma_history):
+        # Stop if the target cannot be reached: mean UDI below the target
+        # and no new highest mean UDI for STALL_ITER iterations
+        if best_x is None and k - last_improvement >= config.STALL_ITER:
+            break
+
+        # 4. Convergence (Eq. 12), checked only while the UDI target is met (phase 2)
+        if mean_udi >= config.UDI_TARGET and is_converged(sigma_history):
             break
 
         # 5. Sensitivities, filter, history (Eqs. 8-11)
@@ -57,8 +65,8 @@ def run_optimization(r, E, cv, frame, neighbours, log):
             alpha = average_with_previous(alpha, alpha_previous)
         alpha_previous = alpha
 
-        # 6. BESO update
-        x, n_changed = update_design(x, alpha, frame)
+        # 6. BESO update (phase 1 below the UDI target, phase 2 at or above it)
+        x, n_changed = update_design(x, alpha, frame, mean_udi)
         if n_changed == 0:
             break
 
