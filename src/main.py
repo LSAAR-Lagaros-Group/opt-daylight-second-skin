@@ -130,14 +130,17 @@ def main():
     if not os.path.exists(config.OUT_DIR):
         os.makedirs(config.OUT_DIR)
 
-    # Pre-calculation (Eqs. 4-7)
+    # Pre-calculation (Eqs. 4-7): read once, kept in memory for all runs
+    print("Step 1/3: reading the pre-run illuminance maps")
     E = load_precalc()
+    print("Step 2/3: noise threshold, coefficients of variation, filter")
     eps = noise_threshold(E)
     cv = coefficient_of_variation(E, eps)
     frame = frame_elements()
     neighbours = build_filter()
     print("Pre-calculation loaded: %d elements, %d sensors, eps = %.4f lx"
           % (len(E), len(E[0]), eps))
+    print("Step 3/3: optimization (%d runs)" % config.R)
     check_sensor_alignment(len(E[0]))
 
     # R optimization runs

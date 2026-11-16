@@ -52,10 +52,10 @@ Test first with `R = 1` and `MAX_ITER = 3` to check that the loop closes correct
 
 Python and Grasshopper exchange CSV files. In every iteration:
 
-1. Python writes the current design → `DESIGN_FILE` (1 = solid, 0 = void)
-2. Grasshopper reads it, runs Radiance and writes → `UDI_FILE`, `UDI_LOW_FILE`, `UDI_UP_FILE`
-3. Grasshopper writes **last** a small flag file → `DONE_FILE`
-4. Python waits for `DONE_FILE`, reads the three results and continues.
+1. Python writes the current design → `DESIGN_FILE` (one line, 1 = solid, 0 = void, value e = element e)
+2. Grasshopper reads it, runs Radiance and writes three files, one line each → `RESULTS_FILES` (`UDI_.csv`, `UDI_low_.csv`, `UDI_up_.csv`)
+3. Optionally, Grasshopper writes **last** a small flag file → `DONE_FILE`
+4. Python waits (for `DONE_FILE`, or until the three files stop changing), reads them and moves them to `ARCHIVE_DIR` as `UDI_r{r}_k{k}.csv` etc., so the next iteration starts clean.
 
 File names may contain `{r}` (run number) and `{k}` (iteration number), so every iteration has its own files. Full paths are recommended, so that Python and Grasshopper read and write the same folder.
 
@@ -77,7 +77,8 @@ File names may contain `{r}` (run number) and `{k}` (iteration number), so every
 * `final_evaluation.csv`, `udi_final.csv` – simulation of the final design (files with run 0, iteration 0 in the Grasshopper exchange)
 * `convergence.png/.pdf`, `frequency_and_final.png/.pdf`, `designs_all_runs.png/.pdf` – figures
 * `udi_map_final.png/.pdf` – UDI map of the final design (only if `SENSOR_FILE` is set: x,y of every sensor, in the same order as the UDI files)
-* `report.txt` – summary numbers (iterations, simulations, time, run diversity, material share)
+* `uncertainty.png/.pdf` – final state of each element: void, solid, or uncertain (95 % Wilson interval of F_e contains F*)
+* `report.txt` – summary numbers (iterations, simulations, time, run diversity, material share, margin of error of the frequency map, uncertain elements, stability between half and all runs)
 
 ## 👥 Authors
 

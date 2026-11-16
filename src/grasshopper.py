@@ -3,10 +3,9 @@ T.O.DAY - reading and writing files, and communication with Grasshopper.
 
 One iteration:
     1. Python writes the current design            -> DESIGN_FILE
-    2. Grasshopper runs Radiance and writes ONE file with UDI, UDI_low and UDI_up
-                                                    -> RESULTS_FILE
+    2. Grasshopper runs Radiance and writes         -> RESULTS_FILES (UDI_, UDI_low_, UDI_up_)
     3. (optional) Grasshopper writes LAST a flag    -> DONE_FILE
-    4. Python waits, then reads the three metrics from the results file.
+    4. Python waits, reads the three files and moves them to ARCHIVE_DIR.
 """
 import os
 import time
@@ -45,72 +44,82 @@ def save_grid(values, path, number_format="{}"):
             f.write(",".join(line) + "\n")
 
 
+METRICS = ["UDI", "UDI_low", "UDI_up"]
+
+
+def result_paths(r, k):
+    return [config.RESULTS_FILES[m].format(r=r, k=k) for m in METRICS]
+
+
 def write_design(x, r, k):
     """Write the current design (1 = solid, 0 = void) for Grasshopper,
     in the same format as the CSV files that Grasshopper exports (e.g. the averages):
-    one line, values separated by commas, value e = element e, Windows line ending."""
+    one line, values separated by commas, value e = element e, Windows line ending.
+    Old result files are removed first, so that Python never reads a previous result."""
+    for path in result_paths(r, k):
+        if os.path.exists(path):
+            os.remove(path)
+    text = ",".join(str(int(value)) for value in x) + "\r\n"
     path = config.DESIGN_FILE.format(r=r, k=k)
     make_folder_for(path)
     with open(path, "w", newline="") as f:
-        f.write(",".join(str(int(value)) for value in x) + "\r\n")
-
-
-def split_results(path):
-    """Read the single results file of one simulation and return its three lists,
-    in the order given by RESULTS_ORDER. Accepted layouts:
-    - three lines, one metric per line (S values each)
-    - S lines with three values each (one metric per column)
-    - one list with the three metrics one after the other (3*S values)
-    Returns None if the file is not complete yet."""
-    rows = []
-    with open(path) as f:
-        for line in f:
-            values = [float(v) for v in line.strip().split(",") if v.strip() != ""]
-            if values:
-                rows.append(values)
-    if not rows:
-        return None
-
-    if len(rows) == 3 and len(rows[0]) == len(rows[1]) == len(rows[2]) > 3:
-        parts = rows                                           # one metric per line
-    elif all(len(row) == 3 for row in rows):
-        parts = [[row[i] for row in rows] for i in range(3)]   # one metric per column
-    else:
-        flat = [v for row in rows for v in row]                # three metrics in a row
-        if len(flat) % 3 != 0:
-            return None
-        n = len(flat) // 3
-        parts = [flat[0:n], flat[n:2 * n], flat[2 * n:3 * n]]
-
-    by_name = dict(zip(config.RESULTS_ORDER, parts))
-    return by_name["UDI"], by_name["UDI_low"], by_name["UDI_up"]
+        f.write(text)
+    # keep a copy with the run and iteration in the name (the design file may have a fixed name)
+    if config.ARCHIVE_DIR != "":
+        copy = os.path.join(config.ARCHIVE_DIR, "design_r%d_k%d.csv" % (r, k))
+        make_folder_for(copy)
+        with open(copy, "w", newline="") as f:
+            f.write(text)
 
 
 def wait_for_results(r, k):
-    """Wait for the results file of Grasshopper and read UDI, UDI_low and UDI_up.
-    If DONE_FILE is given, Python waits for it; otherwise it waits until the results
-    file exists and stops changing in size (Grasshopper has finished writing)."""
-    path = config.RESULTS_FILE.format(r=r, k=k)
+    """Wait for the three result files of Grasshopper (UDI, UDI_low, UDI_up) and read them.
+    If DONE_FILE is given, Python waits for it; otherwise it waits until all three files
+    exist and stop changing in size (Grasshopper has finished writing).
+    After reading, the files are moved to the archive folder with the run and iteration
+    in their name, so the next iteration starts clean."""
+    paths = result_paths(r, k)
     done_path = config.DONE_FILE.format(r=r, k=k) if config.DONE_FILE != "" else None
+    if r == 1 and k == 1:
+        print("  design written to: %s" % config.DESIGN_FILE.format(r=r, k=k))
+        print("  waiting for Grasshopper to write:")
+        for p in paths:
+            print("     %s" % p)
     start = time.time()
-    last_size = -1
+    last_sizes = None
+    last_report = 0
     while True:
-        if (time.time() - start) / 60 > config.TIMEOUT_MINUTES:
-            raise TimeoutError("No results from Grasshopper for run %d, iteration %d" % (r, k))
+        waited = (time.time() - start) / 60
+        if waited > config.TIMEOUT_MINUTES:
+            missing = [p for p in paths if not os.path.exists(p)]
+            raise TimeoutError("No results from Grasshopper for run %d, iteration %d. "
+                               "Files not found: %s" % (r, k, ", ".join(missing)))
+        if int(waited) > last_report:
+            last_report = int(waited)
+            found = sum(1 for p in paths if os.path.exists(p))
+            print("  ... waiting %d min (result files found: %d of 3)" % (last_report, found))
         if done_path is not None:
             if os.path.exists(done_path):
                 break
-        elif os.path.exists(path):
-            size = os.path.getsize(path)
-            if size > 0 and size == last_size:
+        elif all(os.path.exists(p) for p in paths):
+            sizes = [os.path.getsize(p) for p in paths]
+            if min(sizes) > 0 and sizes == last_sizes:
                 break
-            last_size = size
+            last_sizes = sizes
         time.sleep(config.POLL_SECONDS)
 
-    results = split_results(path)
-    if results is None:
-        raise ValueError("Results file is incomplete or has an unexpected layout: %s" % path)
-    udi, udi_low, udi_up = results
+    udi, udi_low, udi_up = [read_values(p) for p in paths]
+    if not (len(udi) == len(udi_low) == len(udi_up)):
+        raise ValueError("The three result files have different lengths: %d, %d, %d"
+                         % (len(udi), len(udi_low), len(udi_up)))
+
+    if config.ARCHIVE_DIR != "":
+        for metric, p in zip(METRICS, paths):
+            target = os.path.join(config.ARCHIVE_DIR, "%s_r%d_k%d.csv" % (metric, r, k))
+            make_folder_for(target)
+            os.replace(p, target)
+        if done_path is not None and os.path.exists(done_path):
+            os.remove(done_path)
 
     # put the loop results in the sensor order of the pre-runs (see check_sensor_alignment)
     if SENSOR_ORDER is not None:

@@ -10,30 +10,34 @@ import os
 # ==================================================================
 # CASE  (change these three lines)
 # ==================================================================
-ROOM = "narrow"         # "narrow" (3 x 6 m, 20 x 20 elements) or "wide" (6 x 3 m, 40 x 20 elements)
+ROOM = "wide"         # "narrow" (3 x 6 m, 20 x 20 elements) or "wide" (6 x 3 m, 40 x 20 elements)
 ORIENTATION = "east"    # "east" or "south"
-TEST = True             # True: short trial (1 run, 3 iterations, no final evaluation)
+TEST = False             # True: short trial (1 run, 3 iterations, no final evaluation)
 
 # ==================================================================
 # FOLDERS AND FILES  (set your own paths and names here)
 # ==================================================================
-BASE_DIR = r"C:\TODAY"                                  # main folder of the project
-CASE_DIR = os.path.join(BASE_DIR, ORIENTATION + "_" + ROOM)   # e.g. C:\TODAY\east_narrow
-LOOP_DIR = os.path.join(BASE_DIR, "loop")               # exchange folder with Grasshopper
+BASE_DIR = r"C:\Users\dgoni\lpthw\retrofitting"                                  # main folder of the project
+CASE_DIR = os.path.join(BASE_DIR, ROOM + "_" + ORIENTATION)   # e.g. C:\TODAY\wide_east
+LOOP_DIR = os.path.join(CASE_DIR, "loop")               # exchange folder with Grasshopper
 
 # pre-runs of this case: mean illuminance map of element e   ({e} = element number)
 PRECALC_FILE = os.path.join(CASE_DIR, "precalc", "average{e}_.csv")
 
 # exchange with Grasshopper   ({r} = run number, {k} = iteration number)
-DESIGN_FILE = os.path.join(LOOP_DIR, "design_r{r}_k{k}.csv")    # written by Python
-RESULTS_FILE = os.path.join(LOOP_DIR, "results_r{r}_k{k}.csv")  # written by Grasshopper:
-                                                                # UDI, UDI low and UDI up in ONE file
+DESIGN_FILE = os.path.join(LOOP_DIR, "facade.csv")    # written by Python
+RESULTS_FILES = {
+    "UDI":     os.path.join(LOOP_DIR, "UDI_.csv"),
+    "UDI_low": os.path.join(LOOP_DIR, "UDI_low_.csv"),
+    "UDI_up":  os.path.join(LOOP_DIR, "UDI_up_.csv"),
+}
 RESULTS_ORDER = ["UDI", "UDI_low", "UDI_up"]   # order of the three metrics in the results file
 DONE_FILE = ""   # optional flag written LAST by Grasshopper, e.g. os.path.join(LOOP_DIR, "done_r{r}_k{k}.txt")
                  # "" = Python waits until the results file stops changing
 
 # results of this case (a separate folder for the test)
 OUT_DIR = os.path.join(CASE_DIR, "results_test" if TEST else "results")
+ARCHIVE_DIR = os.path.join(OUT_DIR, "archive")
 
 # Sensor coordinates: x,y of every sensor, one line per sensor (export from the Honeybee grid).
 # SENSOR_FILE      : from the PRE-RUN model, in the order of the pre-run files
@@ -59,10 +63,10 @@ UDI_TARGET = 80.0      # target mean UDI (%)
 ER0 = 0.10             # initial removal rate
 ER = 0.01              # evolutionary rate: net share of elements opened per iteration (phase 1)
 AR = 0.005             # admission ratio: max share of elements restored per iteration (AR < ER)
-R_MIN = 0.30           # filter radius (m)
+R_MIN = 0.20           # filter radius (m) use element's size to "diactivate" it
 M = 5                  # number of iterations compared for convergence
-TAU = 0.001            # convergence tolerance (0.1 %)
-R = 30                 # number of runs
+TAU = 0.01            # convergence tolerance (0.1 %)
+R = 2                  # number of runs
 F_STAR = 0.5           # frequency threshold
 EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
 MAX_ITER = 200         # safety limit of iterations in one run
@@ -84,7 +88,7 @@ TIMEOUT_MINUTES = 30   # stop if Grasshopper gives no result for this long
 # ==================================================================
 # TEST MODE: overrides a few values for a short trial
 # ==================================================================
-if TEST:
-    R = 1
-    MAX_ITER = 3
-    EVALUATE_FINAL = False
+#if TEST:
+#    R = 1
+#    MAX_ITER = 3
+#    EVALUATE_FINAL = False

@@ -25,6 +25,8 @@ def load_precalc():
     for e in range(n_elements):
         path = config.PRECALC_FILE.format(e=e)
         E.append(read_values(path))
+        if (e + 1) % 100 == 0 or e + 1 == n_elements:
+            print("  reading pre-runs: %d / %d" % (e + 1, n_elements))
     return E
 
 

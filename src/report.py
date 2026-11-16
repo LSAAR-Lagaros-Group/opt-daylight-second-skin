@@ -231,6 +231,95 @@ def run_diversity():
     return total / pairs
 
 
+def read_run_designs():
+    """Designs of all runs, in run order, each as a flat list (element order)."""
+    files = glob.glob(os.path.join(config.OUT_DIR, "design_run*.csv"))
+    files.sort(key=lambda p: int(os.path.basename(p)[len("design_run"):-4]))
+    designs = []
+    for path in files:
+        image = read_grid(path)                     # image[row][col]
+        n_rows, n_cols = len(image), len(image[0])
+        flat = []
+        for col in range(n_cols):                   # element order: column by column,
+            for row in range(n_rows):               # bottom to top
+                flat.append(image[row][col])
+        designs.append(flat)
+    return designs
+
+
+def wilson_interval(k, n, z=1.96):
+    """95 % Wilson score interval of a proportion k/n (Wilson, 1927)."""
+    if n == 0:
+        return 0.0, 1.0
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / (1 + z * z / n)
+    return centre - half, centre + half
+
+
+def frequency_statistics():
+    """Statistics of the frequency map:
+    - worst-case margin of error of F_e (95 %)
+    - elements whose Wilson interval contains F* (their final state is uncertain)
+    - stability: elements that change in the final design between the first half
+      of the runs and all runs"""
+    designs = read_run_designs()
+    R = len(designs)
+    if R == 0:
+        return None
+    n = len(designs[0])
+    margin = 1.96 * (0.25 / R) ** 0.5
+
+    uncertain = []
+    for e in range(n):
+        k = sum(1 for d in designs if d[e] == 0)       # runs in which e is void
+        low, high = wilson_interval(k, R)
+        uncertain.append(low <= config.F_STAR <= high)
+
+    def final(ds):
+        out = []
+        for e in range(n):
+            f = sum(1 for d in ds if d[e] == 0) / len(ds)
+            out.append(0 if f >= config.F_STAR else 1)
+        return out
+
+    stability = None
+    if R >= 4:
+        half = final(designs[:R // 2])
+        full = final(designs)
+        changed = sum(1 for a, b in zip(half, full) if a != b)
+        stability = (R // 2, R, 100.0 * changed / n)
+
+    return {"R": R, "margin": margin, "uncertain": uncertain,
+            "uncertain_share": 100.0 * sum(uncertain) / n, "stability": stability}
+
+
+def uncertainty_figure(stats):
+    """Facade map: certainly void, certainly solid, uncertain (Wilson interval contains F*)."""
+    X = read_grid(os.path.join(config.OUT_DIR, "final_design.csv"))
+    n_rows, n_cols = len(X), len(X[0])
+    image = [[0] * n_cols for _ in range(n_rows)]
+    for col in range(n_cols):
+        for row in range(n_rows):
+            e = col * n_rows + row
+            if stats["uncertain"][e]:
+                image[row][col] = 1                   # uncertain
+            elif X[row][col] == 1:
+                image[row][col] = 2                   # solid
+            else:
+                image[row][col] = 0                   # void
+    cmap = ListedColormap(["#ffffff", "#e08a2e", "#3a3a3a"])
+    fig, ax = plt.subplots(figsize=(4.5, 3.4))
+    ax.imshow(image, origin="lower", extent=facade_extent(), cmap=cmap, vmin=0, vmax=2,
+              interpolation="nearest")
+    ax.set_title("Final state: void (white), solid (dark), uncertain (orange)\n"
+                 "%.1f %% uncertain, R = %d" % (stats["uncertain_share"], stats["R"]),
+                 loc="left", color=INK, fontsize=8)
+    ax.set_xlabel("Width (m)")
+    ax.set_ylabel("Height (m)")
+    save(fig, "uncertainty")
+
+
 def write_report(log, summary):
     n_elements = config.N_ROWS * config.N_COLS
     lines = []
@@ -262,6 +351,16 @@ def write_report(log, summary):
     solid = sum(sum(row) for row in X)
     lines.append("Final geometry: %d solid of %d elements (%.1f %% solid material)"
                  % (solid, n_elements, 100.0 * solid / n_elements))
+    stats = frequency_statistics()
+    if stats is not None:
+        lines.append("Frequency map: worst-case margin of error of F_e (95 %%): +/- %.2f"
+                     % stats["margin"])
+        lines.append("Uncertain elements (Wilson 95 %% interval contains F* = %.2f): %.1f %%"
+                     % (config.F_STAR, stats["uncertain_share"]))
+        if stats["stability"] is not None:
+            h, R_all, changed = stats["stability"]
+            lines.append("Stability: final design with %d runs vs %d runs, elements that change: %.1f %%"
+                         % (h, R_all, changed))
     final_path = os.path.join(config.OUT_DIR, "final_evaluation.csv")
     if os.path.exists(final_path):
         final = read_table(final_path)[0]
@@ -283,6 +382,9 @@ def make_report():
     convergence_figure(log)
     frequency_and_final_figure()
     all_designs_figure()
+    stats = frequency_statistics()
+    if stats is not None:
+        uncertainty_figure(stats)
     final_udi = os.path.join(config.OUT_DIR, "udi_final.csv")
     if os.path.exists(config.SENSOR_FILE) and os.path.exists(final_udi):
         udi_map_figure(final_udi, "udi_map_final", "UDI of the final geometry")
