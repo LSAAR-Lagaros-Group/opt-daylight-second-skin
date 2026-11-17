@@ -112,6 +112,8 @@ def wait_for_results(r, k):
     if not (len(udi) == len(udi_low) == len(udi_up)):
         raise ValueError("The three result files have different lengths: %d, %d, %d"
                          % (len(udi), len(udi_low), len(udi_up)))
+    print("  result files found: 3 of 3, read after %.0f s (%d sensors each)"
+          % (time.time() - start, len(udi)))
 
     if config.ARCHIVE_DIR != "":
         for metric, p in zip(METRICS, paths):
