@@ -355,8 +355,11 @@ def write_report(log, summary):
     if stats is not None:
         lines.append("Frequency map: worst-case margin of error of F_e (95 %%): +/- %.2f"
                      % stats["margin"])
-        lines.append("Uncertain elements (Wilson 95 %% interval contains F* = %.2f): %.1f %%"
-                     % (config.F_STAR, stats["uncertain_share"]))
+        if stats["R"] >= 4:
+            lines.append("Uncertain elements (Wilson 95 %% interval contains F* = %.2f): %.1f %%"
+                         % (config.F_STAR, stats["uncertain_share"]))
+        else:
+            lines.append("Uncertain elements: not computed, at least 4 runs are needed")
         if stats["stability"] is not None:
             h, R_all, changed = stats["stability"]
             lines.append("Stability: final design with %d runs vs %d runs, elements that change: %.1f %%"
@@ -383,7 +386,7 @@ def make_report():
     frequency_and_final_figure()
     all_designs_figure()
     stats = frequency_statistics()
-    if stats is not None:
+    if stats is not None and stats["R"] >= 4:     # with fewer than 4 runs no element can be certain
         uncertainty_figure(stats)
     final_udi = os.path.join(config.OUT_DIR, "udi_final.csv")
     if os.path.exists(config.SENSOR_FILE) and os.path.exists(final_udi):

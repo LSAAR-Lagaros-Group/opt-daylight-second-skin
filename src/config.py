@@ -66,7 +66,7 @@ AR = 0.005             # admission ratio: max share of elements restored per ite
 R_MIN = 0.20           # filter radius (m) use element's size to "diactivate" it
 M = 5                  # number of iterations compared for convergence
 TAU = 0.01            # convergence tolerance (0.1 %)
-R = 2                  # number of runs
+R = 7                  # number of runs
 F_STAR = 0.5           # frequency threshold
 EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
 MAX_ITER = 200         # safety limit of iterations in one run

@@ -104,10 +104,16 @@ def update_design(x, alpha, frame, mean_udi):
         - then up to AR*N exchanges: the next best solid element opens and
           the worst void element closes, as long as this improves alpha
 
-    Phase 2 - mean UDI at or above the target: the volume stays constant.
-        - only the up to AR*N exchanges, so only the uniformity is improved
+    Phase 2 - mean UDI at or above the target: the volume is free.
+        - up to ER*N solid elements with POSITIVE alpha open
+          (they bring light where it is missing, e.g. the depth of the room)
+        - up to AR*N void elements with NEGATIVE alpha close
+          (they bring light where there is too much)
+        The volume grows or shrinks as the sensitivities indicate.
 
-    Removed = ER*N + restored in phase 1, removed = restored in phase 2.
+    In both phases ER limits the elements that open (removal of material)
+    and AR limits the elements that close (admission of material).
+
     Frame elements never change."""
     n_elements = len(x)
 
@@ -123,26 +129,34 @@ def update_design(x, alpha, frame, mean_udi):
     solid.sort(reverse=True)   # best to open first (highest alpha)
     void.sort()                # best to close first (lowest alpha)
 
-    if mean_udi < config.UDI_TARGET:
-        n_net = min(int(round(config.ER * n_elements)), len(solid))   # phase 1
-    else:
-        n_net = 0                                                      # phase 2
     n_admission = int(round(config.AR * n_elements))
-
-    to_open = [e for a, e in solid[:n_net]]
+    to_open = []
     to_close = []
 
-    # exchanges: open the next best solid, close the worst void,
-    # only while the opened element is better than the closed one
-    i = 0
-    while i < n_admission and n_net + i < len(solid) and i < len(void):
-        alpha_open, e_open = solid[n_net + i]
-        alpha_close, e_close = void[i]
-        if alpha_open <= alpha_close:
-            break
-        to_open.append(e_open)
-        to_close.append(e_close)
-        i = i + 1
+    if mean_udi < config.UDI_TARGET:
+        # phase 1: open at a fixed rate, plus exchanges
+        n_net = min(int(round(config.ER * n_elements)), len(solid))
+        to_open = [e for a, e in solid[:n_net]]
+        # exchanges: open the next best solid, close the worst void,
+        # only while the opened element is better than the closed one
+        i = 0
+        while i < n_admission and n_net + i < len(solid) and i < len(void):
+            alpha_open, e_open = solid[n_net + i]
+            alpha_close, e_close = void[i]
+            if alpha_open <= alpha_close:
+                break
+            to_open.append(e_open)
+            to_close.append(e_close)
+            i = i + 1
+    else:
+        # phase 2: volume free, driven by the sign of the sensitivities
+        n_removal = int(round(config.ER * n_elements))
+        for a, e in solid[:n_removal]:
+            if a > 0:
+                to_open.append(e)
+        for a, e in void[:n_admission]:
+            if a < 0:
+                to_close.append(e)
 
     x_new = list(x)
     for e in to_open:
