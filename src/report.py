@@ -21,6 +21,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
+from matplotlib.patches import Patch
+from grasshopper import read_points
 
 INK = "#1a1a1a"
 MUTED = "#666666"
@@ -170,13 +172,9 @@ def udi_map_figure(udi_path, name, title):
     """UDI map on the work plane. The position of every value comes from the
     sensor coordinates (SENSOR_FILE), so the order of the sensors does not matter,
     as long as the coordinates and the UDI file have the same order."""
-    xs, ys = [], []
-    with open(config.SENSOR_FILE) as f:
-        for line in f:
-            parts = [p for p in line.strip().split(",") if p != ""]
-            if len(parts) >= 2:
-                xs.append(round(float(parts[0]), 3))
-                ys.append(round(float(parts[1]), 3))
+    points = read_points(config.SENSOR_FILE)
+    xs = [round(x, 3) for x, y in points]
+    ys = [round(y, 3) for x, y in points]
     udi = read_values(udi_path)
     if len(udi) != len(xs):
         print("UDI map skipped: %d sensor coordinates but %d UDI values" % (len(xs), len(udi)))
@@ -201,6 +199,90 @@ def udi_map_figure(udi_path, name, title):
     ax.set_title(title, loc="left", color=INK, fontsize=9)
     ax.set_xlabel("x (m)")
     ax.set_ylabel("y (m)")
+    save(fig, name)
+
+
+# ------------------------------------------------------------------
+# UDI, UDI_low, UDI_up maps (final geometry and fully glazed facade)
+# ------------------------------------------------------------------
+METRIC_FILES = ["UDI", "UDI_low", "UDI_up"]
+METRIC_LABELS = ["UDI (%)", "UDI below 100 lx (%)", "UDI above 2000 lx (%)"]
+
+
+def final_metric_paths():
+    """The three result files of the simulated final geometry (run 0, iteration 0)."""
+    return [os.path.join(config.ARCHIVE_DIR, "%s_r0_k0.csv" % m) for m in METRIC_FILES]
+
+
+def glazing_metric_paths():
+    """The three result files of the fully glazed facade (no second skin),
+    exported from Grasshopper to the folder <case>\\glazing."""
+    folder = getattr(config, "GLAZING_DIR", os.path.join(config.CASE_DIR, "glazing"))
+    return [os.path.join(folder, "%s_.csv" % m) for m in METRIC_FILES]
+
+
+def metric_summary(paths):
+    """Mean and standard deviation of UDI, and mean UDI_low and UDI_up.
+    None if one of the files does not exist."""
+    if not all(os.path.exists(p) for p in paths):
+        return None
+    udi, low, up = [read_values(p) for p in paths]
+    mean = sum(udi) / len(udi)
+    sigma = (sum((v - mean) ** 2 for v in udi) / len(udi)) ** 0.5
+    return {"mean": mean, "sigma": sigma,
+            "low": sum(low) / len(low), "up": sum(up) / len(up)}
+
+
+def sensor_image(values):
+    """Values in sensor order -> image on the work plane (from SENSOR_FILE)."""
+    points = read_points(config.SENSOR_FILE)
+    xs = [round(x, 3) for x, y in points]
+    ys = [round(y, 3) for x, y in points]
+    if len(values) != len(xs):
+        return None, None
+    x_levels = sorted(set(xs))
+    y_levels = sorted(set(ys))
+    image = [[float("nan")] * len(x_levels) for _ in y_levels]
+    for x, y, value in zip(xs, ys, values):
+        image[y_levels.index(y)][x_levels.index(x)] = value
+    half_x = (x_levels[1] - x_levels[0]) / 2 if len(x_levels) > 1 else 0.5
+    half_y = (y_levels[1] - y_levels[0]) / 2 if len(y_levels) > 1 else 0.5
+    ext = [x_levels[0] - half_x, x_levels[-1] + half_x, y_levels[0] - half_y, y_levels[-1] + half_y]
+    return image, ext
+
+
+def metric_maps_figure(cases, name):
+    """One row of three maps (UDI, UDI_low, UDI_up) for every case.
+    cases = list of (row title, [UDI path, UDI_low path, UDI_up path]).
+    Same colour scale (0-100 %) in all maps, so the rows can be compared."""
+    rows = []
+    for title, paths in cases:
+        images = []
+        for p in paths:
+            image, ext = sensor_image(read_values(p))
+            if image is None:
+                print("UDI maps skipped: sensor coordinates and %s do not match" % p)
+                return
+            images.append(image)
+        rows.append((title, images, metric_summary(paths)))
+
+    fig, axes = plt.subplots(len(rows), 3, figsize=(9.0, 3.0 * len(rows)), squeeze=False)
+    for i, (title, images, s) in enumerate(rows):
+        values = [s["mean"], s["low"], s["up"]]
+        for j in range(3):
+            ax = axes[i][j]
+            im = ax.imshow(images[j], origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=100,
+                           interpolation="nearest")
+            text = "%s: mean %.1f %%" % (METRIC_LABELS[j].replace(" (%)", ""), values[j])
+            if j == 0:
+                text += ", $\\sigma$ %.1f" % s["sigma"]
+            ax.set_title(text, loc="left", color=INK, fontsize=7)
+            ax.set_xlabel("x (m)", fontsize=7)
+            if j == 0:
+                ax.set_ylabel("%s\ny (m)" % title, fontsize=7)
+        cb = fig.colorbar(im, ax=list(axes[i]), fraction=0.02, pad=0.02)
+        cb.set_label("% of occupied hours", fontsize=7)
+        cb.outline.set_linewidth(0.5)
     save(fig, name)
 
 
@@ -270,11 +352,26 @@ def frequency_statistics():
     n = len(designs[0])
     margin = 1.96 * (0.25 / R) ** 0.5
 
+    # four zones: 0 certainly void, 1 uncertain void, 2 uncertain solid, 3 certainly solid
+    # (the final state comes from F*, the certainty from the Wilson interval)
     uncertain = []
+    zones = []
     for e in range(n):
         k = sum(1 for d in designs if d[e] == 0)       # runs in which e is void
         low, high = wilson_interval(k, R)
-        uncertain.append(low <= config.F_STAR <= high)
+        is_uncertain = low <= config.F_STAR <= high
+        is_void = k / R >= config.F_STAR
+        uncertain.append(is_uncertain)
+        if is_void:
+            zones.append(1 if is_uncertain else 0)
+        else:
+            zones.append(2 if is_uncertain else 3)
+    zone_counts = [zones.count(z) for z in range(4)]
+
+    # uncertainty band in number of runs: void in band[0] ... band[1] of R runs
+    band_runs = [k for k in range(R + 1)
+                 if wilson_interval(k, R)[0] <= config.F_STAR <= wilson_interval(k, R)[1]]
+    band = (band_runs[0], band_runs[-1]) if band_runs else None
 
     def final(ds):
         out = []
@@ -291,30 +388,38 @@ def frequency_statistics():
         stability = (R // 2, R, 100.0 * changed / n)
 
     return {"R": R, "margin": margin, "uncertain": uncertain,
-            "uncertain_share": 100.0 * sum(uncertain) / n, "stability": stability}
+            "uncertain_share": 100.0 * sum(uncertain) / n, "stability": stability,
+            "zones": zones, "zone_counts": zone_counts, "band": band}
+
+
+ZONE_NAMES = ["certainly void", "uncertain void", "uncertain solid", "certainly solid"]
+ZONE_COLOURS = ["#ffffff", "#f3c58f", "#c8682a", "#3a3a3a"]
 
 
 def uncertainty_figure(stats):
-    """Facade map: certainly void, certainly solid, uncertain (Wilson interval contains F*)."""
-    X = read_grid(os.path.join(config.OUT_DIR, "final_design.csv"))
-    n_rows, n_cols = len(X), len(X[0])
+    """Facade map of the four zones: certainly void, uncertain void, uncertain solid,
+    certainly solid. Final state from F*, certainty from the Wilson interval."""
+    n_rows, n_cols = config.N_ROWS, config.N_COLS
     image = [[0] * n_cols for _ in range(n_rows)]
     for col in range(n_cols):
         for row in range(n_rows):
             e = col * n_rows + row
-            if stats["uncertain"][e]:
-                image[row][col] = 1                   # uncertain
-            elif X[row][col] == 1:
-                image[row][col] = 2                   # solid
-            else:
-                image[row][col] = 0                   # void
-    cmap = ListedColormap(["#ffffff", "#e08a2e", "#3a3a3a"])
-    fig, ax = plt.subplots(figsize=(4.5, 3.4))
-    ax.imshow(image, origin="lower", extent=facade_extent(), cmap=cmap, vmin=0, vmax=2,
-              interpolation="nearest")
-    ax.set_title("Final state: void (white), solid (dark), uncertain (orange)\n"
-                 "%.1f %% uncertain, R = %d" % (stats["uncertain_share"], stats["R"]),
-                 loc="left", color=INK, fontsize=8)
+            image[row][col] = stats["zones"][e]
+    fig, ax = plt.subplots(figsize=(5.5, 3.4))
+    ax.imshow(image, origin="lower", extent=facade_extent(), cmap=ListedColormap(ZONE_COLOURS),
+              vmin=0, vmax=3, interpolation="nearest")
+    n = len(stats["zones"])
+    handles = []
+    for name, colour, count in zip(ZONE_NAMES, ZONE_COLOURS, stats["zone_counts"]):
+        handles.append(Patch(facecolor=colour, edgecolor=MUTED, linewidth=0.5,
+                             label="%s: %d (%.1f %%)" % (name, count, 100.0 * count / n)))
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False,
+              fontsize=7)
+    title = "Certainty of the final state, R = %d" % stats["R"]
+    if stats["band"] is not None:
+        title += "\nuncertain: void in %d to %d of %d runs (95 %% Wilson)" % (
+            stats["band"][0], stats["band"][1], stats["R"])
+    ax.set_title(title, loc="left", color=INK, fontsize=8)
     ax.set_xlabel("Width (m)")
     ax.set_ylabel("Height (m)")
     save(fig, "uncertainty")
@@ -356,8 +461,14 @@ def write_report(log, summary):
         lines.append("Frequency map: worst-case margin of error of F_e (95 %%): +/- %.2f"
                      % stats["margin"])
         if stats["R"] >= 4:
+            if stats["band"] is not None:
+                lines.append("Uncertainty band (Wilson 95 %%): void in %d to %d of %d runs"
+                             % (stats["band"][0], stats["band"][1], stats["R"]))
             lines.append("Uncertain elements (Wilson 95 %% interval contains F* = %.2f): %.1f %%"
                          % (config.F_STAR, stats["uncertain_share"]))
+            for name, count in zip(ZONE_NAMES, stats["zone_counts"]):
+                lines.append("    %-16s %4d elements (%.1f %%)"
+                             % (name + ":", count, 100.0 * count / n_elements))
         else:
             lines.append("Uncertain elements: not computed, at least 4 runs are needed")
         if stats["stability"] is not None:
@@ -372,6 +483,16 @@ def write_report(log, summary):
                         "yes" if final["target_met"] == "1" else "no"))
     else:
         lines.append("Final geometry, simulated: not evaluated")
+
+    # comparison with the fully glazed facade (same metrics, same sensors)
+    for label, paths in (("Final geometry", final_metric_paths()),
+                         ("Fully glazed facade", glazing_metric_paths())):
+        s = metric_summary(paths)
+        if s is not None:
+            lines.append("%s: mean UDI %.1f %%, sigma UDI %.1f, below 100 lx %.1f %%, "
+                         "above 2000 lx %.1f %%" % (label, s["mean"], s["sigma"], s["low"], s["up"]))
+        else:
+            lines.append("%s: result files not found" % label)
 
     text = "\n".join(lines)
     with open(os.path.join(config.OUT_DIR, "report.txt"), "w") as f:
@@ -391,6 +512,20 @@ def make_report():
     final_udi = os.path.join(config.OUT_DIR, "udi_final.csv")
     if os.path.exists(config.SENSOR_FILE) and os.path.exists(final_udi):
         udi_map_figure(final_udi, "udi_map_final", "UDI of the final geometry")
+
+    # UDI, UDI_low, UDI_up maps: final geometry, fully glazed facade, and both together
+    if os.path.exists(config.SENSOR_FILE):
+        cases = []
+        if metric_summary(glazing_metric_paths()) is not None:
+            cases.append(("Fully glazed", glazing_metric_paths()))
+            metric_maps_figure([cases[-1]], "udi_maps_glazing")
+        if metric_summary(final_metric_paths()) is not None:
+            cases.append(("Second skin", final_metric_paths()))
+            metric_maps_figure([cases[-1]], "udi_maps_final")
+        if len(cases) == 2:
+            metric_maps_figure(cases, "udi_maps_comparison")
+    else:
+        print("UDI maps skipped: SENSOR_FILE not found (%s)" % config.SENSOR_FILE)
     write_report(log, summary)
 
 

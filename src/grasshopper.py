@@ -8,6 +8,7 @@ One iteration:
     4. Python waits, reads the three files and moves them to ARCHIVE_DIR.
 """
 import os
+import re
 import time
 import config
 
@@ -138,13 +139,21 @@ SENSOR_ORDER = None    # set by check_sensor_alignment if the two orders differ
 
 
 def read_points(path):
-    """x,y of every sensor, one line per sensor (a z column, if present, is ignored)."""
-    points = []
+    """x,y of every sensor, in the order of the file (a z column, if present, is ignored).
+    Accepted layouts:
+      - one sensor per line:  x,y   or  x,y,z   or  x y z ...  (Honeybee .pts file)
+      - all sensors on one line, each in quotes:  "x,y","x,y",...  (Grasshopper export)"""
     with open(path) as f:
-        for line in f:
-            parts = [p for p in line.strip().split(",") if p != ""]
-            if len(parts) >= 2:
-                points.append((float(parts[0]), float(parts[1])))
+        text = f.read()
+    if '"' in text:
+        items = re.findall(r'"([^"]*)"', text)      # one quoted item per sensor
+    else:
+        items = text.splitlines()                   # one line per sensor
+    points = []
+    for item in items:
+        parts = [p for p in re.split(r"[,\s]+", item.strip()) if p != ""]
+        if len(parts) >= 2:
+            points.append((float(parts[0]), float(parts[1])))
     return points
 
 
