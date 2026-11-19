@@ -69,6 +69,7 @@ TAU = 0.01            # convergence tolerance (0.1 %)
 R = 7                  # number of runs
 F_STAR = 0.5           # frequency threshold
 EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
+LIGHT_SHARE = 0.20     # initial design: an element must give at least this share of the light of the median element
 MAX_ITER = 200         # safety limit of iterations in one run
 STALL_ITER = 20        # stop a run if the target is not met and mean UDI has not improved for this many iterations
 EVALUATE_FINAL = True  # simulate the final design once (files with run 0, iteration 0)

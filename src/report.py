@@ -20,6 +20,7 @@ import config
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.patches import Patch
 from grasshopper import read_points
@@ -29,10 +30,19 @@ MUTED = "#666666"
 LINE = "#1f5f8b"
 TARGET = "#b42318"
 SEQ = LinearSegmentedColormap.from_list("seq", ["#ffffff", "#c6dbef", "#6baed6", "#2171b5", "#08306b"])
+# default ("original") legend colours of Ladybug / Honeybee, used for the UDI maps
+LADYBUG = LinearSegmentedColormap.from_list("ladybug", [
+    (75 / 255, 107 / 255, 169 / 255), (115 / 255, 147 / 255, 202 / 255),
+    (170 / 255, 200 / 255, 247 / 255), (193 / 255, 213 / 255, 208 / 255),
+    (245 / 255, 239 / 255, 103 / 255), (252 / 255, 230 / 255, 74 / 255),
+    (239 / 255, 156 / 255, 21 / 255), (234 / 255, 123 / 255, 0 / 255),
+    (234 / 255, 74 / 255, 0 / 255), (234 / 255, 38 / 255, 0 / 255)])
 SOLID_VOID = ListedColormap(["#ffffff", "#3a3a3a"])     # 0 = void (white), 1 = solid (dark)
 
 plt.rcParams.update({"font.family": "sans-serif", "font.size": 8, "axes.linewidth": 0.6,
                      "axes.edgecolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
+                     "axes.titlesize": 8, "axes.labelsize": 8,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
                      "pdf.fonttype": 42})
 
 
@@ -71,6 +81,15 @@ def facade_extent():
     return [0, config.N_COLS * s, 0, config.N_ROWS * s]
 
 
+def side_colorbar(fig, im, ax):
+    """Colour bar next to a map, exactly as high as the map."""
+    cax = make_axes_locatable(ax).append_axes("right", size="3%", pad=0.06)
+    cb = fig.colorbar(im, cax=cax)
+    cb.ax.tick_params(labelsize=7, width=0.5, length=2)
+    cb.outline.set_linewidth(0.5)
+    return cb
+
+
 def save(fig, name):
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(config.OUT_DIR, name + "." + ext), dpi=300, bbox_inches="tight")
@@ -104,7 +123,7 @@ def convergence_figure(log):
         ax.grid(True, color="#dddddd", lw=0.5)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-    axes[0].set_title("Convergence of %d runs" % len(runs), loc="left", color=INK, fontsize=9)
+    axes[0].set_title("Convergence of %d runs" % len(runs), loc="left", color=INK)
     save(fig, "convergence")
 
 
@@ -116,15 +135,15 @@ def frequency_and_final_figure():
     fig, axes = plt.subplots(1, 2, figsize=(6.5, 3.4))
     im = axes[0].imshow(F, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=1,
                         interpolation="nearest")
-    axes[0].set_title("(a) Void frequency $F_e$", loc="left", color=INK, fontsize=9)
-    cb = fig.colorbar(im, ax=axes[0], fraction=0.046, pad=0.03)
+    axes[0].set_title("(a) Void frequency $F_e$", loc="left", color=INK)
+    cb = side_colorbar(fig, im, axes[0])
     cb.set_label("$F_e$")
     cb.outline.set_linewidth(0.5)
 
     axes[1].imshow(X, origin="lower", extent=ext, cmap=SOLID_VOID, vmin=0, vmax=1,
                    interpolation="nearest")
     axes[1].set_title("(b) Final geometry ($F^* = %.2f$)" % config.F_STAR,
-                      loc="left", color=INK, fontsize=9)
+                      loc="left", color=INK)
     for ax in axes:
         ax.set_xlabel("Width (m)")
         ax.set_ylabel("Height (m)")
@@ -190,13 +209,13 @@ def udi_map_figure(udi_path, name, title):
     half_y = (y_levels[1] - y_levels[0]) / 2 if len(y_levels) > 1 else 0.5
     ext = [x_levels[0] - half_x, x_levels[-1] + half_x, y_levels[0] - half_y, y_levels[-1] + half_y]
 
-    fig, ax = plt.subplots(figsize=(4.0, 4.0))
-    im = ax.imshow(image, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=100,
+    fig, ax = plt.subplots(figsize=(4.5, 3.0))
+    im = ax.imshow(image, origin="lower", extent=ext, cmap=LADYBUG, vmin=0, vmax=100,
                    interpolation="nearest")
-    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
+    cb = side_colorbar(fig, im, ax)
     cb.set_label("UDI (%)")
     cb.outline.set_linewidth(0.5)
-    ax.set_title(title, loc="left", color=INK, fontsize=9)
+    ax.set_title(title, loc="left", color=INK)
     ax.set_xlabel("x (m)")
     ax.set_ylabel("y (m)")
     save(fig, name)
@@ -266,23 +285,26 @@ def metric_maps_figure(cases, name):
             images.append(image)
         rows.append((title, images, metric_summary(paths)))
 
-    fig, axes = plt.subplots(len(rows), 3, figsize=(9.0, 3.0 * len(rows)), squeeze=False)
+    fig, axes = plt.subplots(len(rows), 3, figsize=(9.0, 1.9 * len(rows) + 0.2), squeeze=False)
     for i, (title, images, s) in enumerate(rows):
         values = [s["mean"], s["low"], s["up"]]
         for j in range(3):
             ax = axes[i][j]
-            im = ax.imshow(images[j], origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=100,
+            im = ax.imshow(images[j], origin="lower", extent=ext, cmap=LADYBUG, vmin=0, vmax=100,
                            interpolation="nearest")
             text = "%s: mean %.1f %%" % (METRIC_LABELS[j].replace(" (%)", ""), values[j])
             if j == 0:
                 text += ", $\\sigma$ %.1f" % s["sigma"]
-            ax.set_title(text, loc="left", color=INK, fontsize=7)
-            ax.set_xlabel("x (m)", fontsize=7)
+            ax.set_title(text, loc="left", color=INK)
+            ax.set_xlabel("x (m)")
             if j == 0:
-                ax.set_ylabel("%s\ny (m)" % title, fontsize=7)
-        cb = fig.colorbar(im, ax=list(axes[i]), fraction=0.02, pad=0.02)
-        cb.set_label("% of occupied hours", fontsize=7)
-        cb.outline.set_linewidth(0.5)
+                ax.set_ylabel("%s\ny (m)" % title)
+            if j == 2:
+                cb = side_colorbar(fig, im, ax)          # bar only at the end of the row
+                cb.set_label("% of hours")
+            else:                                        # same space, so all maps are equal
+                make_axes_locatable(ax).append_axes("right", size="3%", pad=0.06).axis("off")
+    fig.tight_layout()
     save(fig, name)
 
 
@@ -419,7 +441,7 @@ def uncertainty_figure(stats):
     if stats["band"] is not None:
         title += "\nuncertain: void in %d to %d of %d runs (95 %% Wilson)" % (
             stats["band"][0], stats["band"][1], stats["R"])
-    ax.set_title(title, loc="left", color=INK, fontsize=8)
+    ax.set_title(title, loc="left", color=INK)
     ax.set_xlabel("Width (m)")
     ax.set_ylabel("Height (m)")
     save(fig, "uncertainty")

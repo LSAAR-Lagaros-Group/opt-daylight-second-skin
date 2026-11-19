@@ -52,20 +52,37 @@ def noise_threshold(E):
 
 def coefficient_of_variation(E, eps):
     """Eqs. 5-6: CV of every element.
-    Elements whose mean is below epsilon get None (they are only noise)."""
+    An element gets None (it is not a candidate for the initial design) if
+      - its mean is below epsilon (it is only noise), or
+      - its mean is below LIGHT_SHARE times the mean of the median element
+        (its light is real but too little to be useful, e.g. elements below the work plane)."""
+    means = [mean_and_std(E[e])[0] for e in range(len(E))]
+    median = sorted(means)[len(means) // 2]
+    light_limit = config.LIGHT_SHARE * median
+
     cv = []
+    n_noise = 0
+    n_little_light = 0
     for e in range(len(E)):
         mu, sigma = mean_and_std(E[e])
-        if mu >= eps and mu > 0:
-            cv.append(sigma / mu)
-        else:
+        if mu < eps or mu <= 0:
             cv.append(None)
+            n_noise = n_noise + 1
+        elif mu < light_limit:
+            cv.append(None)
+            n_little_light = n_little_light + 1
+        else:
+            cv.append(sigma / mu)
+    print("  epsilon = %.3f lx, light limit = %.3f lx (%.0f%% of the median element, %.3f lx)"
+          % (eps, light_limit, 100 * config.LIGHT_SHARE, median))
+    print("  not candidates for the initial design: %d noise only, %d too little light"
+          % (n_noise, n_little_light))
     return cv
 
 
 def initial_design(cv, frame):
     """All elements solid, then the ER0*N elements with the lowest CV become void.
-    Frame elements and noise-only elements are not candidates."""
+    Frame elements and elements with cv = None (noise only or too little light) are not candidates."""
     n_elements = len(cv)
     x = [1] * n_elements
 
