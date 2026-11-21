@@ -6,11 +6,14 @@ Runs automatically at the end of main.py, or on its own at any time:
 
 Reads (folder OUT_DIR):  log.csv, runs_summary.csv, design_run{r}.csv,
                          frequency_map.csv, final_design.csv
-Writes (same folder):    convergence.png / .pdf      mean UDI, sigma UDI and solid share per iteration
-                         frequency_and_final.png / .pdf
-                         designs_all_runs.png / .pdf
-                         udi_map_final.png / .pdf    only if SENSOR_FILE is set
-                         report.txt                  numbers for the paper
+Writes (same folder), only the figures of the paper:
+    convergence.png / .pdf                mean UDI, sigma UDI and solid share per iteration
+    frequency_and_uncertainty.png / .pdf  how often every element is void in the R runs,
+                                          and how certain its final state is (Wilson)
+    udi_maps_comparison.png / .pdf        fully glazed, perforated, second skin:
+                                          facade, UDI, UDI < 100 lx, UDI > 2000 lx (one A4 page)
+    comparison.csv                        the numbers of the comparison, one line per facade
+    report.txt                            numbers for the paper
 
 Needs matplotlib:  pip install matplotlib
 """
@@ -38,6 +41,7 @@ LADYBUG = LinearSegmentedColormap.from_list("ladybug", [
     (239 / 255, 156 / 255, 21 / 255), (234 / 255, 123 / 255, 0 / 255),
     (234 / 255, 74 / 255, 0 / 255), (234 / 255, 38 / 255, 0 / 255)])
 SOLID_VOID = ListedColormap(["#ffffff", "#3a3a3a"])     # 0 = void (white), 1 = solid (dark)
+WORK_PLANE_HEIGHT = 0.75                                  # m, dashed line on the facade drawings
 
 plt.rcParams.update({"font.family": "sans-serif", "font.size": 8, "axes.linewidth": 0.6,
                      "axes.edgecolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
@@ -127,56 +131,6 @@ def convergence_figure(log):
     save(fig, "convergence")
 
 
-def frequency_and_final_figure():
-    F = read_grid(os.path.join(config.OUT_DIR, "frequency_map.csv"))
-    X = read_grid(os.path.join(config.OUT_DIR, "final_design.csv"))
-    ext = facade_extent()
-
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 3.4))
-    im = axes[0].imshow(F, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=1,
-                        interpolation="nearest")
-    axes[0].set_title("(a) Void frequency $F_e$", loc="left", color=INK)
-    cb = side_colorbar(fig, im, axes[0])
-    cb.set_label("$F_e$")
-    cb.outline.set_linewidth(0.5)
-
-    axes[1].imshow(X, origin="lower", extent=ext, cmap=SOLID_VOID, vmin=0, vmax=1,
-                   interpolation="nearest")
-    axes[1].set_title("(b) Final geometry ($F^* = %.2f$)" % config.F_STAR,
-                      loc="left", color=INK)
-    for ax in axes:
-        ax.set_xlabel("Width (m)")
-        ax.set_ylabel("Height (m)")
-    fig.tight_layout()
-    save(fig, "frequency_and_final")
-
-
-def all_designs_figure():
-    files = glob.glob(os.path.join(config.OUT_DIR, "design_run*.csv"))
-    files.sort(key=lambda p: int(os.path.basename(p)[len("design_run"):-4]))
-    if not files:
-        return
-    n = len(files)
-    n_cols = min(10, n)
-    n_rows = (n + n_cols - 1) // n_cols
-    ext = facade_extent()
-    aspect = (ext[3] - ext[2]) / (ext[1] - ext[0])
-
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(1.0 * n_cols, 1.0 * n_rows * aspect + 0.3),
-                             squeeze=False)
-    for i in range(n_rows * n_cols):
-        ax = axes[i // n_cols][i % n_cols]
-        ax.set_xticks([])
-        ax.set_yticks([])
-        if i < n:
-            ax.imshow(read_grid(files[i]), origin="lower", extent=ext, cmap=SOLID_VOID,
-                      vmin=0, vmax=1, interpolation="nearest")
-            ax.set_title("run %d" % (i + 1), fontsize=6, color=MUTED, pad=2)
-        else:
-            ax.axis("off")
-    save(fig, "designs_all_runs")
-
-
 def read_values(path):
     values = []
     with open(path) as f:
@@ -187,45 +141,7 @@ def read_values(path):
     return values
 
 
-def udi_map_figure(udi_path, name, title):
-    """UDI map on the work plane. The position of every value comes from the
-    sensor coordinates (SENSOR_FILE), so the order of the sensors does not matter,
-    as long as the coordinates and the UDI file have the same order."""
-    points = read_points(config.SENSOR_FILE)
-    xs = [round(x, 3) for x, y in points]
-    ys = [round(y, 3) for x, y in points]
-    udi = read_values(udi_path)
-    if len(udi) != len(xs):
-        print("UDI map skipped: %d sensor coordinates but %d UDI values" % (len(xs), len(udi)))
-        return
-
-    x_levels = sorted(set(xs))
-    y_levels = sorted(set(ys))
-    image = [[float("nan")] * len(x_levels) for _ in y_levels]
-    for x, y, value in zip(xs, ys, udi):
-        image[y_levels.index(y)][x_levels.index(x)] = value
-
-    half_x = (x_levels[1] - x_levels[0]) / 2 if len(x_levels) > 1 else 0.5
-    half_y = (y_levels[1] - y_levels[0]) / 2 if len(y_levels) > 1 else 0.5
-    ext = [x_levels[0] - half_x, x_levels[-1] + half_x, y_levels[0] - half_y, y_levels[-1] + half_y]
-
-    fig, ax = plt.subplots(figsize=(4.5, 3.0))
-    im = ax.imshow(image, origin="lower", extent=ext, cmap=LADYBUG, vmin=0, vmax=100,
-                   interpolation="nearest")
-    cb = side_colorbar(fig, im, ax)
-    cb.set_label("UDI (%)")
-    cb.outline.set_linewidth(0.5)
-    ax.set_title(title, loc="left", color=INK)
-    ax.set_xlabel("x (m)")
-    ax.set_ylabel("y (m)")
-    save(fig, name)
-
-
-# ------------------------------------------------------------------
-# UDI, UDI_low, UDI_up maps (final geometry and fully glazed facade)
-# ------------------------------------------------------------------
-METRIC_FILES = ["UDI", "UDI_low", "UDI_up"]
-METRIC_LABELS = ["UDI (%)", "UDI below 100 lx (%)", "UDI above 2000 lx (%)"]
+METRIC_FILES = ["UDI", "UDI_low", "UDI_up"]          # UDI_.csv, UDI_low_.csv, UDI_up_.csv
 
 
 def final_metric_paths():
@@ -240,16 +156,75 @@ def glazing_metric_paths():
     return [os.path.join(folder, "%s_.csv" % m) for m in METRIC_FILES]
 
 
+def perforated_metric_paths():
+    """The three result files of the fully perforated facade (every element a void element,
+    i.e. a frame), exported from Grasshopper to the folder <case>\\perforated."""
+    folder = os.path.join(config.CASE_DIR, "perforated")
+    return [os.path.join(folder, "%s_.csv" % m) for m in METRIC_FILES]
+
+
+def comparison_cases():
+    """All facades compared with the same sensors: (label, [UDI, UDI_low, UDI_up paths])."""
+    return [("Fully glazed", glazing_metric_paths()),
+            ("Perforated", perforated_metric_paths()),
+            ("Second skin", final_metric_paths())]
+
+
+def facade_image(label):
+    """Geometry of each compared facade: image[row][col] (1 = solid, 0 = void),
+    "glass" for the fully glazed facade, or None if the design file is missing.
+      Perforated  -> every element void
+      Second skin -> final_design.csv of the results folder"""
+    if label == "Fully glazed":
+        return "glass"
+    if label == "Perforated":
+        return [[0] * config.N_COLS for _ in range(config.N_ROWS)]
+    path = os.path.join(config.OUT_DIR, "final_design.csv")
+    return read_grid(path) if os.path.exists(path) else None
+
+
+def draw_facade(ax, label):
+    """Facade geometry, top left panel of every case in the comparison maps.
+    Dimensions in m (no axis labels, to keep the panels large; say it in the caption)."""
+    image = facade_image(label)
+    ext = facade_extent()
+    if image == "glass":
+        ax.add_patch(plt.Rectangle((ext[0], ext[2]), ext[1] - ext[0], ext[3] - ext[2],
+                                   facecolor="#dbe9f4", edgecolor="none"))
+        title = "Facade: no second skin"
+    elif image is None:
+        ax.text((ext[0] + ext[1]) / 2, (ext[2] + ext[3]) / 2, "design file\nnot found",
+                ha="center", va="center", color=MUTED, fontsize=6)
+        title = "Facade"
+    else:
+        ax.imshow(image, origin="lower", extent=ext, cmap=SOLID_VOID, vmin=0, vmax=1,
+                  interpolation="nearest")
+        s = config.ELEMENT_SIZE                          # thin lines between the elements
+        for k in range(config.N_COLS + 1):
+            ax.axvline(k * s, color="#c8c8c8", lw=0.2)
+        for k in range(config.N_ROWS + 1):
+            ax.axhline(k * s, color="#c8c8c8", lw=0.2)
+        n_solid = sum(map(sum, image))
+        title = "Facade: %d / %d solid" % (n_solid, config.N_ROWS * config.N_COLS)
+    ax.axhline(WORK_PLANE_HEIGHT, color=TARGET, lw=0.8, ls="--")
+    ax.set_xlim(ext[0], ext[1])
+    ax.set_ylim(ext[2], ext[3])
+    ax.set_aspect("equal")
+    ax.set_title(title, loc="left", color=INK)
+
+
 def metric_summary(paths):
-    """Mean and standard deviation of UDI, and mean UDI_low and UDI_up.
-    None if one of the files does not exist."""
+    """Mean and standard deviation of UDI, mean UDI_low and UDI_up, number of sensors
+    below the UDI target and the lowest sensor UDI. None if one of the files does not exist."""
     if not all(os.path.exists(p) for p in paths):
         return None
     udi, low, up = [read_values(p) for p in paths]
     mean = sum(udi) / len(udi)
     sigma = (sum((v - mean) ** 2 for v in udi) / len(udi)) ** 0.5
+    below = sum(1 for v in udi if v < config.UDI_TARGET)
     return {"mean": mean, "sigma": sigma,
-            "low": sum(low) / len(low), "up": sum(up) / len(up)}
+            "low": sum(low) / len(low), "up": sum(up) / len(up),
+            "below": below, "sensors": len(udi), "min": min(udi)}
 
 
 def sensor_image(values):
@@ -271,9 +246,19 @@ def sensor_image(values):
 
 
 def metric_maps_figure(cases, name):
-    """One row of three maps (UDI, UDI_low, UDI_up) for every case.
-    cases = list of (row title, [UDI path, UDI_low path, UDI_up path]).
-    Same colour scale (0-100 %) in all maps, so the rows can be compared."""
+    """Comparison maps as one table, one block per case, the blocks one below the other,
+    the name of the case on the left of its block.
+    Wide room (maps wider than tall): every case is a block of 2 x 2 panels
+        facade geometry   | UDI
+        UDI below 100 lx  | UDI above 2000 lx
+    Narrow room (deep room, maps taller than wide): every case is one row of 4 panels
+        facade geometry | UDI | UDI below 100 lx | UDI above 2000 lx
+    the facade at the same scale as the maps, at their bottom edge (the window side).
+    Width 6.3 in (text width of an A4 page, portrait). The height is at most PAGE_HEIGHT,
+    so the cases (up to four) fit on one full page with room for the caption; if they do not fit at
+    full width, the panels become smaller.
+    Same colour scale (0-100 %) in all maps, one colour bar for the figure.
+    cases = list of (case title, [UDI path, UDI_low path, UDI_up path])."""
     rows = []
     for title, paths in cases:
         images = []
@@ -285,27 +270,119 @@ def metric_maps_figure(cases, name):
             images.append(image)
         rows.append((title, images, metric_summary(paths)))
 
-    fig, axes = plt.subplots(len(rows), 3, figsize=(9.0, 1.9 * len(rows) + 0.2), squeeze=False)
+    # sizes in inches
+    PAGE_WIDTH, PAGE_HEIGHT = 6.3, 8.3
+    LABEL, TICKS, GAP, BAR = 0.30, 0.25, 0.35, 0.90      # case name, y tick labels, column gap, colour bar
+    ROW_GAP, CASE_GAP = 0.05, 0.16                        # between the rows of a block, between cases
+    X_TICKS, MARGIN = 0.17, 0.05                          # x tick labels (last row only), page margin
+    f = facade_extent()
+    facade_ratio = (f[3] - f[2]) / (f[1] - f[0])          # height / width
+    map_ratio = (ext[3] - ext[2]) / (ext[1] - ext[0])
+    in_one_row = map_ratio > 1                            # narrow room: tall maps, four in a row
+    n = len(rows)
+
+    if in_one_row:
+        TITLE = 0.30                                      # two-line titles over the narrow maps
+        SMALL = 0.10                                      # gap between maps that share the y axis
+        GAP = 0.15                                        # facade -> first map
+        fixed_width = LABEL + TICKS + (GAP + TICKS) + 2 * SMALL + BAR
+        # map width w; map height = facade height = w * map_ratio
+        w = (PAGE_WIDTH - fixed_width) / ((f[1] - f[0]) / (ext[1] - ext[0]) + 3)
+        block_height = lambda w: TITLE + w * map_ratio + ROW_GAP
+    else:
+        TITLE = 0.17
+        fixed_width = LABEL + 2 * TICKS + GAP + BAR
+        w = (PAGE_WIDTH - fixed_width) / 2
+        block_height = lambda w: 2 * (TITLE + w * map_ratio + ROW_GAP)
+
+    def figure_height(w):
+        return n * block_height(w) + (n - 1) * CASE_GAP + X_TICKS + 2 * MARGIN
+
+    if figure_height(w) > PAGE_HEIGHT:                     # too tall: smaller panels
+        free = (PAGE_HEIGHT - (n - 1) * CASE_GAP - X_TICKS - 2 * MARGIN) / n
+        rows_per_block = 1 if in_one_row else 2
+        w = (free / rows_per_block - TITLE - ROW_GAP) / map_ratio
+    h = w * map_ratio                                     # height of every panel
+    facade_w = h / facade_ratio                           # width of the facade panel
+    facade_h = h
+    if in_one_row:                                        # facade at the same scale as the maps,
+        scale = w / (ext[1] - ext[0])                     # inches per metre
+        facade_w = (f[1] - f[0]) * scale
+        facade_h = (f[3] - f[2]) * scale                  # placed at the bottom = the window side
+    H = figure_height(w)
+    print("  comparison maps: maps %.1f x %.1f cm, facade %.1f x %.1f cm, figure %.1f x %.1f cm"
+          % (2.54 * w, 2.54 * h, 2.54 * facade_w, 2.54 * facade_h, 2.54 * PAGE_WIDTH, 2.54 * H))
+
+    # panels of one block: (column left, row, width); row 0 = first row of the block
+    if in_one_row:
+        used = LABEL + TICKS + facade_w + (GAP + TICKS) + 2 * SMALL + 3 * w + BAR
+        x = (PAGE_WIDTH - used) / 2 + LABEL + TICKS
+        lefts = [x]
+        x = x + facade_w
+        for gap in (GAP + TICKS, SMALL, SMALL):          # y tick labels only on the first map
+            x = x + gap
+            lefts.append(x)
+            x = x + w
+        panels = [(lefts[0], 0, facade_w), (lefts[1], 0, w), (lefts[2], 0, w), (lefts[3], 0, w)]
+        # (the facade panel is facade_w x facade_h, the maps w x h)
+        texts = ["UDI\n%.1f %%, $\\sigma$ %.1f", "UDI < 100 lx\n%.1f %%", "UDI > 2000 lx\n%.1f %%"]
+    else:
+        used = LABEL + 2 * TICKS + GAP + 2 * w + BAR
+        x = (PAGE_WIDTH - used) / 2 + LABEL + TICKS
+        lefts = [x, x + w + GAP + TICKS]
+        panels = [(lefts[0], 0, w), (lefts[1], 0, w), (lefts[0], 1, w), (lefts[1], 1, w)]
+        texts = ["UDI: %.1f %%, $\\sigma$ %.1f", "UDI < 100 lx: %.1f %%", "UDI > 2000 lx: %.1f %%"]
+    fig = plt.figure(figsize=(PAGE_WIDTH, H))
+
+    def box(left, top, width, height):                     # inches from the top left -> figure fractions
+        return [left / PAGE_WIDTH, (H - top - height) / H, width / PAGE_WIDTH, height / H]
+
+    im = None
+    top = MARGIN
+    last_row = max(row for _, row, _ in panels)
     for i, (title, images, s) in enumerate(rows):
-        values = [s["mean"], s["low"], s["up"]]
-        for j in range(3):
-            ax = axes[i][j]
-            im = ax.imshow(images[j], origin="lower", extent=ext, cmap=LADYBUG, vmin=0, vmax=100,
-                           interpolation="nearest")
-            text = "%s: mean %.1f %%" % (METRIC_LABELS[j].replace(" (%)", ""), values[j])
-            if j == 0:
-                text += ", $\\sigma$ %.1f" % s["sigma"]
-            ax.set_title(text, loc="left", color=INK)
-            ax.set_xlabel("x (m)")
-            if j == 0:
-                ax.set_ylabel("%s\ny (m)" % title)
-            if j == 2:
-                cb = side_colorbar(fig, im, ax)          # bar only at the end of the row
-                cb.set_label("% of hours")
-            else:                                        # same space, so all maps are equal
-                make_axes_locatable(ax).append_axes("right", size="3%", pad=0.06).axis("off")
-    fig.tight_layout()
-    save(fig, name)
+        block_top = top
+        values = [(s["mean"], s["sigma"]), (s["low"],), (s["up"],)]
+        for k, (left, row, width) in enumerate(panels):
+            panel_top = top + TITLE + row * (h + ROW_GAP + TITLE)
+            if k == 0:                                     # facade: bottom aligned with the maps
+                ax = fig.add_axes(box(left, panel_top + h - facade_h, width, facade_h))
+            else:
+                ax = fig.add_axes(box(left, panel_top, width, h))
+            if k == 0:                                     # the facade itself
+                draw_facade(ax, title)
+                text = ax.get_title(loc="left")
+                if in_one_row:
+                    text = text.replace(": ", "\n")
+            else:
+                im = ax.imshow(images[k - 1], origin="lower", extent=ext, cmap=LADYBUG,
+                               vmin=0, vmax=100, interpolation="nearest")
+                text = texts[k - 1] % values[k - 1]
+            ax.set_title(text, loc="left", color=INK, fontsize=7, pad=2)
+            x_ticks = (i == n - 1 and row == last_row and k > 0)   # x tick labels only under the last row
+            if not x_ticks:
+                ax.tick_params(labelbottom=False)
+            if in_one_row and k >= 2:                      # same y axis as the first map
+                ax.tick_params(labelleft=False)
+        top = top + block_height(w)
+        fig.text((lefts[0] - TICKS - LABEL / 2) / PAGE_WIDTH,      # name of the case, left of the block
+                 1 - (block_top + top) / 2 / H, title, rotation=90, ha="center", va="center",
+                 color=INK, fontsize=9, fontweight="bold")
+        if i < n - 1:                                            # thin line between the cases
+            y = 1 - (top + CASE_GAP / 2) / H
+            fig.add_artist(plt.Line2D([0.02, 1 - BAR / PAGE_WIDTH], [y, y],
+                                      color="#d0d0d0", lw=0.5))
+            top = top + CASE_GAP
+
+    bar_left = lefts[-1] + w + 0.25
+    cax = fig.add_axes([bar_left / PAGE_WIDTH, 0.35, 0.10 / PAGE_WIDTH, 0.30])
+    cb = fig.colorbar(im, cax=cax)
+    cb.ax.tick_params(labelsize=7, width=0.5, length=2)
+    cb.outline.set_linewidth(0.5)
+    cb.set_label("% of occupied hours")
+    for ext_name in ("png", "pdf"):                          # no tight bbox: keep the page size
+        fig.savefig(os.path.join(config.OUT_DIR, name + "." + ext_name), dpi=300)
+    plt.close(fig)
 
 
 # ------------------------------------------------------------------
@@ -418,33 +495,51 @@ ZONE_NAMES = ["certainly void", "uncertain void", "uncertain solid", "certainly 
 ZONE_COLOURS = ["#ffffff", "#f3c58f", "#c8682a", "#3a3a3a"]
 
 
-def uncertainty_figure(stats):
-    """Facade map of the four zones: certainly void, uncertain void, uncertain solid,
-    certainly solid. Final state from F*, certainty from the Wilson interval."""
+def frequency_and_uncertainty_figure(stats):
+    """(a) void frequency F_e of every element over the R runs
+       (b) certainty of the final state, four zones: certainly void, uncertain void,
+           uncertain solid, certainly solid. Final state from F*, certainty from the
+           95 % Wilson interval of F_e. The final geometry itself is in the comparison maps."""
+    F = read_grid(os.path.join(config.OUT_DIR, "frequency_map.csv"))
+    ext = facade_extent()
     n_rows, n_cols = config.N_ROWS, config.N_COLS
-    image = [[0] * n_cols for _ in range(n_rows)]
+    zones = [[0] * n_cols for _ in range(n_rows)]
     for col in range(n_cols):
         for row in range(n_rows):
-            e = col * n_rows + row
-            image[row][col] = stats["zones"][e]
-    fig, ax = plt.subplots(figsize=(5.5, 3.4))
-    ax.imshow(image, origin="lower", extent=facade_extent(), cmap=ListedColormap(ZONE_COLOURS),
-              vmin=0, vmax=3, interpolation="nearest")
+            zones[row][col] = stats["zones"][col * n_rows + row]
+
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.7))
+    im = axes[0].imshow(F, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=1,
+                        interpolation="nearest")
+    axes[0].set_title("(a) Void frequency $F_e$, R = %d" % stats["R"], loc="left", color=INK)
+    cb = side_colorbar(fig, im, axes[0])
+    cb.set_label("$F_e$")
+
+    axes[1].imshow(zones, origin="lower", extent=ext, cmap=ListedColormap(ZONE_COLOURS),
+                   vmin=0, vmax=3, interpolation="nearest")
+    axes[1].set_title("(b) Certainty of the final state", loc="left", color=INK)
+    spacer = make_axes_locatable(axes[1]).append_axes("right", size="3%", pad=0.06)
+    spacer.axis("off")                                   # same width as panel (a) with its colour bar
+    for ax in axes:
+        ax.axhline(WORK_PLANE_HEIGHT, color=TARGET, lw=0.8, ls="--")
+        ax.set_xlabel("Width (m)")
+        ax.set_ylabel("Height (m)")
+
     n = len(stats["zones"])
     handles = []
     for name, colour, count in zip(ZONE_NAMES, ZONE_COLOURS, stats["zone_counts"]):
         handles.append(Patch(facecolor=colour, edgecolor=MUTED, linewidth=0.5,
                              label="%s: %d (%.1f %%)" % (name, count, 100.0 * count / n)))
-    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False,
-              fontsize=7)
-    title = "Certainty of the final state, R = %d" % stats["R"]
+    legend_title = None
     if stats["band"] is not None:
-        title += "\nuncertain: void in %d to %d of %d runs (95 %% Wilson)" % (
-            stats["band"][0], stats["band"][1], stats["R"])
-    ax.set_title(title, loc="left", color=INK)
-    ax.set_xlabel("Width (m)")
-    ax.set_ylabel("Height (m)")
-    save(fig, "uncertainty")
+        legend_title = "uncertain = void in %d to %d of %d runs (95 %% Wilson interval contains $F^*$ = %.2f)" % (
+            stats["band"][0], stats["band"][1], stats["R"], config.F_STAR)
+    fig.tight_layout(rect=[0, 0.16, 1, 1])               # room for the legend under the panels
+    legend = fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=4,
+                        frameon=False, fontsize=7, title=legend_title, title_fontsize=7,
+                        handlelength=1.2, columnspacing=1.2)
+    legend.get_title().set_color(INK)
+    save(fig, "frequency_and_uncertainty")
 
 
 def write_report(log, summary):
@@ -506,15 +601,26 @@ def write_report(log, summary):
     else:
         lines.append("Final geometry, simulated: not evaluated")
 
-    # comparison with the fully glazed facade (same metrics, same sensors)
-    for label, paths in (("Final geometry", final_metric_paths()),
-                         ("Fully glazed facade", glazing_metric_paths())):
+    # comparison: fully glazed, perforated and final geometry (same metrics, same sensors)
+    # also saved as comparison.csv, one line per facade, for the table of the paper
+    rows = []
+    for label, paths in comparison_cases():
         s = metric_summary(paths)
         if s is not None:
-            lines.append("%s: mean UDI %.1f %%, sigma UDI %.1f, below 100 lx %.1f %%, "
-                         "above 2000 lx %.1f %%" % (label, s["mean"], s["sigma"], s["low"], s["up"]))
+            lines.append("%s: mean UDI %.1f %%, sigma UDI %.2f, below 100 lx %.1f %%, "
+                         "above 2000 lx %.1f %%, sensors below %.0f %%: %d of %d, lowest sensor %.1f %%"
+                         % (label, s["mean"], s["sigma"], s["low"], s["up"],
+                            config.UDI_TARGET, s["below"], s["sensors"], s["min"]))
+            rows.append("%s,%.2f,%.3f,%.2f,%.2f,%d,%d,%.2f"
+                        % (label, s["mean"], s["sigma"], s["low"], s["up"],
+                           s["below"], s["sensors"], s["min"]))
         else:
             lines.append("%s: result files not found" % label)
+    if rows:
+        with open(os.path.join(config.OUT_DIR, "comparison.csv"), "w") as f:
+            f.write("facade,mean_UDI,sigma_UDI,below_100lx,above_2000lx,"
+                    "sensors_below_target,sensors,lowest_sensor_UDI\n")
+            f.write("\n".join(rows) + "\n")
 
     text = "\n".join(lines)
     with open(os.path.join(config.OUT_DIR, "report.txt"), "w") as f:
@@ -525,29 +631,24 @@ def write_report(log, summary):
 def make_report():
     log = read_table(os.path.join(config.OUT_DIR, "log.csv"))
     summary = read_table(os.path.join(config.OUT_DIR, "runs_summary.csv"))
+
+    # 1. convergence
     convergence_figure(log)
-    frequency_and_final_figure()
-    all_designs_figure()
+
+    # 2. void frequency and certainty of the final state
     stats = frequency_statistics()
     if stats is not None and stats["R"] >= 4:     # with fewer than 4 runs no element can be certain
-        uncertainty_figure(stats)
-    final_udi = os.path.join(config.OUT_DIR, "udi_final.csv")
-    if os.path.exists(config.SENSOR_FILE) and os.path.exists(final_udi):
-        udi_map_figure(final_udi, "udi_map_final", "UDI of the final geometry")
+        frequency_and_uncertainty_figure(stats)
 
-    # UDI, UDI_low, UDI_up maps: final geometry, fully glazed facade, and both together
+    # 3. comparison: fully glazed, perforated, second skin (the final geometry)
     if os.path.exists(config.SENSOR_FILE):
-        cases = []
-        if metric_summary(glazing_metric_paths()) is not None:
-            cases.append(("Fully glazed", glazing_metric_paths()))
-            metric_maps_figure([cases[-1]], "udi_maps_glazing")
-        if metric_summary(final_metric_paths()) is not None:
-            cases.append(("Second skin", final_metric_paths()))
-            metric_maps_figure([cases[-1]], "udi_maps_final")
-        if len(cases) == 2:
+        cases = [(label, paths) for label, paths in comparison_cases()
+                 if metric_summary(paths) is not None]
+        if cases:
             metric_maps_figure(cases, "udi_maps_comparison")
     else:
         print("UDI maps skipped: SENSOR_FILE not found (%s)" % config.SENSOR_FILE)
+
     write_report(log, summary)
 
 
