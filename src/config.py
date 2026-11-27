@@ -10,14 +10,14 @@ import os
 # ==================================================================
 # CASE  (change these three lines)
 # ==================================================================
-ROOM = "wide"         # "narrow" (3 x 6 m, 20 x 20 elements) or "wide" (6 x 3 m, 40 x 20 elements)
+ROOM = "narrow"         # "narrow" (3 x 6 m, 20 x 20 elements) or "wide" (6 x 3 m, 40 x 20 elements)
 ORIENTATION = "east"    # "east" or "south"
 TEST = False             # True: short trial (1 run, 3 iterations, no final evaluation)
 
 # ==================================================================
 # FOLDERS AND FILES  (set your own paths and names here)
 # ==================================================================
-BASE_DIR = r"C:\Users\dgoni\lpthw\retrofitting"                                  # main folder of the project
+BASE_DIR = r"C:\Users\Dimitrios\lpthw\retrofitting"                                  # main folder of the project
 CASE_DIR = os.path.join(BASE_DIR, ROOM + "_" + ORIENTATION)   # e.g. C:\TODAY\wide_east
 LOOP_DIR = os.path.join(CASE_DIR, "loop")               # exchange folder with Grasshopper
 
@@ -65,8 +65,8 @@ ER = 0.01              # evolutionary rate: net share of elements opened per ite
 AR = 0.005             # admission ratio: max share of elements restored per iteration (AR < ER)
 R_MIN = 0.20           # filter radius (m) use element's size to "diactivate" it
 M = 5                  # number of iterations compared for convergence
-TAU = 0.01            # convergence tolerance (0.1 %)
-R = 7                  # number of runs
+TAU = 0.01            # convergence tolerance (1 %)
+R = 21                  # number of runs
 F_STAR = 0.5           # frequency threshold
 EPS_FACTOR = 3.0       # epsilon = EPS_FACTOR * sigma_n / sqrt(S)
 LIGHT_SHARE = 0.20     # initial design: an element must give at least this share of the light of the median element
