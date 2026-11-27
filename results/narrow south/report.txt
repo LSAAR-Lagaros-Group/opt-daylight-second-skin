@@ -1,0 +1,22 @@
+T.O.DAY report
+Runs: 21
+Runs that met the UDI target (80%): 21 of 21
+Iterations per run (K): mean 44.8, min 42, max 71
+Optimization simulations: 940 (plus 400 pre-runs)
+Time per optimization simulation: mean 2.1 min
+Total optimization time: 33.5 h
+Chosen designs: mean UDI 86.8-87.0 %, sigma UDI 4.1-4.2 %
+Run diversity (elements that differ between two runs): 0.5 %
+Final geometry: 216 solid of 400 elements (54.0 % solid material)
+Frequency map: worst-case margin of error of F_e (95 %): +/- 0.21
+Uncertainty band (Wilson 95 %): void in 7 to 14 of 21 runs
+Uncertain elements (Wilson 95 % interval contains F* = 0.50): 0.5 %
+    certainly void:   183 elements (45.8 %)
+    uncertain void:     1 elements (0.2 %)
+    uncertain solid:    1 elements (0.2 %)
+    certainly solid:  215 elements (53.8 %)
+Stability: final design with 10 runs vs 21 runs, elements that change: 0.0 %
+Final geometry, simulated: mean UDI 87.0 %, sigma UDI 4.2 %, target met: yes
+Fully glazed: mean UDI 53.8 %, sigma UDI 33.41, below 100 lx 3.8 %, above 2000 lx 42.4 %, sensors below 80 %: 513 of 800, lowest sensor 5.4 %
+Perforated: mean UDI 85.1 %, sigma UDI 9.54, below 100 lx 6.1 %, above 2000 lx 8.8 %, sensors below 80 %: 208 of 800, lowest sensor 61.5 %
+Second skin: mean UDI 87.0 %, sigma UDI 4.17, below 100 lx 10.0 %, above 2000 lx 3.0 %, sensors below 80 %: 28 of 800, lowest sensor 76.7 %
