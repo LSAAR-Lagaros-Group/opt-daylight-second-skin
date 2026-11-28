@@ -13,6 +13,7 @@ Python code of T.O.DAY. The project, the case study, the data and the results ar
 | `grasshopper.py` | writes the design, waits for and reads the results of Grasshopper, archives every iteration, checks the sensor grids | communication with Grasshopper |
 | `report.py` | figures and numbers of the paper from the results folder | Results |
 | `validate_runs.py` | independent check of the saved runs against the equations of the paper | – |
+| `swap_test.py` | check of the sensitivity ranking with groups of elements (data in `data/swap_test/`) | Results, Section 3.2 |
 | `structural/` | structural sizing of the printed second skin for wind ([README](structural/README.md)) | – |
 | `test_design_narrow.csv`, `test_design_wide.csv` | test designs for checking the loop with Grasshopper | – |
 
@@ -60,3 +61,9 @@ python src/validate_runs.py
 ```
 
 It recomputes, from `data/<case>/precalc/` and `data/<case>/results/archive/` and the equations of the paper, which elements change in every iteration of every run, and compares them with the saved designs. Expected result: all iterations match in all four cases (see the root README).
+
+Check of the sensitivity ranking (alternative updates with the same number of elements: reversed and random choices):
+
+```
+python src/swap_test.py
+```
