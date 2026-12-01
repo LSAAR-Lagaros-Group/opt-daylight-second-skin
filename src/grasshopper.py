@@ -186,18 +186,24 @@ def load_precalc_points(n_sensors):
 
 def sensor_order(loop_points):
     """For every pre-run sensor, the index of the same point in the loop results.
+    The two grids are compared relative to their lower-left corner (min x, min y),
+    so a model that was moved (not rotated) between the pre-runs and the loop still matches.
     Stops with an error if the two grids do not have the same points."""
     tol = config.SENSOR_TOLERANCE
     if len(loop_points) != len(PRE_POINTS):
         raise ValueError("The loop has %d sensors, the pre-runs %d"
                          % (len(loop_points), len(PRE_POINTS)))
+    pre_x0 = min(x for x, y in PRE_POINTS)
+    pre_y0 = min(y for x, y in PRE_POINTS)
+    loop_x0 = min(x for x, y in loop_points)
+    loop_y0 = min(y for x, y in loop_points)
     key = lambda x, y: (round(x / tol), round(y / tol))
     loop_index = {}
     for i, (x, y) in enumerate(loop_points):
-        loop_index[key(x, y)] = i
+        loop_index[key(x - loop_x0, y - loop_y0)] = i
     order = []
     for x, y in PRE_POINTS:
-        i = loop_index.get(key(x, y))
+        i = loop_index.get(key(x - pre_x0, y - pre_y0))
         if i is None:
             raise ValueError("Sensor (%.3f, %.3f) of the pre-runs is not in the loop model: "
                              "the two models do not have the same sensor grid" % (x, y))
