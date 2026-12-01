@@ -57,7 +57,7 @@ def write_design(x, r, k):
     in the same format as the CSV files that Grasshopper exports (e.g. the averages):
     one line, values separated by commas, value e = element e, Windows line ending.
     Old result files are removed first, so that Python never reads a previous result."""
-    for path in result_paths(r, k):
+    for path in result_paths(r, k) + [config.LOOP_SENSOR_FILE.format(r=r, k=k)]:
         if os.path.exists(path):
             os.remove(path)
     text = ",".join(str(int(value)) for value in x) + "\r\n"
@@ -74,12 +74,15 @@ def write_design(x, r, k):
 
 
 def wait_for_results(r, k):
-    """Wait for the three result files of Grasshopper (UDI, UDI_low, UDI_up) and read them.
-    If DONE_FILE is given, Python waits for it; otherwise it waits until all three files
+    """Wait for the result files of Grasshopper (UDI, UDI_low, UDI_up and the sensor
+    coordinates) and read them.
+    If DONE_FILE is given, Python waits for it; otherwise it waits until all four files
     exist and stop changing in size (Grasshopper has finished writing).
     After reading, the files are moved to the archive folder with the run and iteration
-    in their name, so the next iteration starts clean."""
-    paths = result_paths(r, k)
+    in their name, so the next iteration starts clean.
+    The results are returned in the sensor order of the pre-runs (matched by coordinates)."""
+    sensor_path = config.LOOP_SENSOR_FILE.format(r=r, k=k)
+    paths = result_paths(r, k) + [sensor_path]
     done_path = config.DONE_FILE.format(r=r, k=k) if config.DONE_FILE != "" else None
     if r == 1 and k == 1:
         print("  design written to: %s" % config.DESIGN_FILE.format(r=r, k=k))
@@ -98,7 +101,7 @@ def wait_for_results(r, k):
         if int(waited) > last_report:
             last_report = int(waited)
             found = sum(1 for p in paths if os.path.exists(p))
-            print("  ... waiting %d min (result files found: %d of 3)" % (last_report, found))
+            print("  ... waiting %d min (result files found: %d of 4)" % (last_report, found))
         if done_path is not None:
             if os.path.exists(done_path):
                 break
@@ -109,33 +112,35 @@ def wait_for_results(r, k):
             last_sizes = sizes
         time.sleep(config.POLL_SECONDS)
 
-    udi, udi_low, udi_up = [read_values(p) for p in paths]
+    udi, udi_low, udi_up = [read_values(p) for p in result_paths(r, k)]
     if not (len(udi) == len(udi_low) == len(udi_up)):
         raise ValueError("The three result files have different lengths: %d, %d, %d"
                          % (len(udi), len(udi_low), len(udi_up)))
-    print("  result files found: 3 of 3, read after %.0f s (%d sensors each)"
+    loop_points = read_points(sensor_path)
+    order = sensor_order(loop_points)
+    print("  result files found: 4 of 4, read after %.0f s (%d sensors each)"
           % (time.time() - start, len(udi)))
 
     if config.ARCHIVE_DIR != "":
-        for metric, p in zip(METRICS, paths):
-            target = os.path.join(config.ARCHIVE_DIR, "%s_r%d_k%d.csv" % (metric, r, k))
+        names = METRICS + ["sensors"]
+        for name, p in zip(names, paths):
+            target = os.path.join(config.ARCHIVE_DIR, "%s_r%d_k%d.csv" % (name, r, k))
             make_folder_for(target)
             os.replace(p, target)
         if done_path is not None and os.path.exists(done_path):
             os.remove(done_path)
 
-    # put the loop results in the sensor order of the pre-runs (see check_sensor_alignment)
-    if SENSOR_ORDER is not None:
-        udi = [udi[i] for i in SENSOR_ORDER]
-        udi_low = [udi_low[i] for i in SENSOR_ORDER]
-        udi_up = [udi_up[i] for i in SENSOR_ORDER]
+    # put the loop results in the sensor order of the pre-runs
+    udi = [udi[i] for i in order]
+    udi_low = [udi_low[i] for i in order]
+    udi_up = [udi_up[i] for i in order]
     return udi, udi_low, udi_up
 
 
 # ------------------------------------------------------------------
 # Sensor alignment between the pre-runs and the optimization loop
 # ------------------------------------------------------------------
-SENSOR_ORDER = None    # set by check_sensor_alignment if the two orders differ
+PRE_POINTS = None      # x,y of the pre-run sensors, in the order of the pre-run files
 
 
 def read_points(path):
@@ -157,46 +162,36 @@ def read_points(path):
     return points
 
 
-def check_sensor_alignment(n_sensors):
-    """Compares the sensor coordinates of the pre-run model (SENSOR_FILE) with
-    those of the optimization model (LOOP_SENSOR_FILE).
-    - same points, same order       -> OK
-    - same points, different order  -> the loop results are reordered automatically
-    - different points              -> stop with an error
-    Skipped if one of the two files is not given."""
-    global SENSOR_ORDER
-    if not os.path.exists(config.SENSOR_FILE) or not os.path.exists(config.LOOP_SENSOR_FILE):
-        print("Sensor alignment NOT checked (SENSOR_FILE or LOOP_SENSOR_FILE not found)")
-        return
+def load_precalc_points(n_sensors):
+    """Read the sensor coordinates of the pre-runs (SENSOR_FILE). Required."""
+    global PRE_POINTS
+    if not os.path.exists(config.SENSOR_FILE):
+        raise FileNotFoundError("Sensor coordinates of the pre-runs not found: %s\n"
+                                "Export the sensor grid of the pre-run model of this case "
+                                "(same order as the pre-run files)." % config.SENSOR_FILE)
+    PRE_POINTS = read_points(config.SENSOR_FILE)
+    if len(PRE_POINTS) != n_sensors:
+        raise ValueError("SENSOR_FILE has %d points, the pre-run files have %d sensors"
+                         % (len(PRE_POINTS), n_sensors))
+    print("Sensor coordinates of the pre-runs: %d points (%s)" % (len(PRE_POINTS), config.SENSOR_FILE))
 
-    pre = read_points(config.SENSOR_FILE)
-    loop = read_points(config.LOOP_SENSOR_FILE)
+
+def sensor_order(loop_points):
+    """For every pre-run sensor, the index of the same point in the loop results.
+    Stops with an error if the two grids do not have the same points."""
     tol = config.SENSOR_TOLERANCE
-
-    if len(pre) != n_sensors or len(loop) != n_sensors:
-        raise ValueError("Sensor files have %d and %d points, the pre-runs have %d sensors"
-                         % (len(pre), len(loop), n_sensors))
-
-    same_order = True
-    for (x1, y1), (x2, y2) in zip(pre, loop):
-        if abs(x1 - x2) > tol or abs(y1 - y2) > tol:
-            same_order = False
-            break
-    if same_order:
-        print("Sensor alignment OK: same sensors, same order")
-        return
-
-    # different order: find, for every pre-run sensor, the same point in the loop file
+    if len(loop_points) != len(PRE_POINTS):
+        raise ValueError("The loop has %d sensors, the pre-runs %d"
+                         % (len(loop_points), len(PRE_POINTS)))
     key = lambda x, y: (round(x / tol), round(y / tol))
     loop_index = {}
-    for i, (x, y) in enumerate(loop):
+    for i, (x, y) in enumerate(loop_points):
         loop_index[key(x, y)] = i
     order = []
-    for x, y in pre:
+    for x, y in PRE_POINTS:
         i = loop_index.get(key(x, y))
         if i is None:
             raise ValueError("Sensor (%.3f, %.3f) of the pre-runs is not in the loop model: "
                              "the two models do not have the same sensor grid" % (x, y))
         order.append(i)
-    SENSOR_ORDER = order
-    print("Sensor order differs between pre-runs and loop: loop results will be reordered")
+    return order

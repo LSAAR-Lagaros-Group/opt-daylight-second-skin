@@ -10,7 +10,8 @@ import config
 from precalc import load_precalc, noise_threshold, coefficient_of_variation, initial_design, mean_and_std
 from beso import (frame_elements, build_filter, sensitivities, apply_filter,
                   average_with_previous, update_design, is_converged)
-from grasshopper import write_design, wait_for_results, save_grid, check_sensor_alignment
+from grasshopper import write_design, wait_for_results, save_grid, load_precalc_points
+from alignment import check_alignment
 
 
 def run_optimization(r, E, cv, frame, neighbours, log):
@@ -41,6 +42,11 @@ def run_optimization(r, E, cv, frame, neighbours, log):
         write_design(x, r, k)
         udi, udi_low, udi_up = wait_for_results(r, k)
         seconds = time.time() - t0
+
+        # sensor alignment checked with the first simulation of every run (alignment.py);
+        # E is reordered in place if the pre-run maps were written in a mirrored order
+        if k == 1:
+            check_alignment(E, x, udi_low, r)
 
         # 2. Evaluation (Eqs. 2-3)
         mean_udi, sigma_udi = mean_and_std(udi)
@@ -141,7 +147,7 @@ def main():
     print("Pre-calculation loaded: %d elements, %d sensors, eps = %.4f lx"
           % (len(E), len(E[0]), eps))
     print("Step 3/3: optimization (%d runs)" % config.R)
-    check_sensor_alignment(len(E[0]))
+    load_precalc_points(len(E[0]))
 
     # R optimization runs
     n_elements = len(E)

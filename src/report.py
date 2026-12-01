@@ -491,7 +491,7 @@ def frequency_statistics():
             "zones": zones, "zone_counts": zone_counts, "band": band}
 
 
-ZONE_NAMES = ["high agreement void", "low agreement void", "low agreement solid", "high agreement solid"]
+ZONE_NAMES = ["certainly void", "uncertain void", "uncertain solid", "certainly solid"]
 ZONE_COLOURS = ["#ffffff", "#f3c58f", "#c8682a", "#3a3a3a"]
 
 
@@ -517,7 +517,7 @@ def frequency_and_uncertainty_figure(stats):
 
     axes[1].imshow(zones, origin="lower", extent=ext, cmap=ListedColormap(ZONE_COLOURS),
                    vmin=0, vmax=3, interpolation="nearest")
-    axes[1].set_title("(b) Element Agreement (low/high) of the final state", loc="left", color=INK)
+    axes[1].set_title("(b) Certainty of the final state", loc="left", color=INK)
     spacer = make_axes_locatable(axes[1]).append_axes("right", size="3%", pad=0.06)
     spacer.axis("off")                                   # same width as panel (a) with its colour bar
     for ax in axes:
@@ -532,7 +532,7 @@ def frequency_and_uncertainty_figure(stats):
                              label="%s: %d (%.1f %%)" % (name, count, 100.0 * count / n)))
     legend_title = None
     if stats["band"] is not None:
-        legend_title = "low agreement = void in %d to %d of %d runs (95 %% Wilson interval contains $F^*$ = %.2f)" % (
+        legend_title = "uncertain = void in %d to %d of %d runs (95 %% Wilson interval contains $F^*$ = %.2f)" % (
             stats["band"][0], stats["band"][1], stats["R"], config.F_STAR)
     fig.tight_layout(rect=[0, 0.16, 1, 1])               # room for the legend under the panels
     legend = fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=4,

@@ -39,15 +39,18 @@ DONE_FILE = ""   # optional flag written LAST by Grasshopper, e.g. os.path.join(
 OUT_DIR = os.path.join(CASE_DIR, "results_test" if TEST else "results")
 ARCHIVE_DIR = os.path.join(OUT_DIR, "archive")
 
-# Sensor coordinates: x,y of every sensor, one line per sensor (export from the Honeybee grid).
-# SENSOR_FILE      : from the PRE-RUN model, in the order of the pre-run files
-# LOOP_SENSOR_FILE : from the OPTIMIZATION model, in the order of the UDI files of the loop
-# If both files exist, main.py checks that the sensors match (and reorders the loop
-# results if only the order differs). SENSOR_FILE is also used for the UDI maps.
-# If a file does not exist, the check is skipped.
-SENSOR_FILE = os.path.join(BASE_DIR, "sensors_" + ROOM + "_precalc.csv")
-LOOP_SENSOR_FILE = os.path.join(BASE_DIR, "sensors_" + ROOM + "_loop.csv")
+# Sensor coordinates: x,y of every sensor (export from the Honeybee grid). Both files are REQUIRED.
+# SENSOR_FILE      : from the PRE-RUN model, in the order of the values in the pre-run files
+#                    of THIS case (each case has its own, in its precalc folder)
+# LOOP_SENSOR_FILE : written by Grasshopper in every iteration, next to the UDI files,
+#                    in the order of the UDI files of the loop
+# In every iteration the loop results are put in the sensor order of the pre-runs by
+# matching the coordinates. After the first simulation the alignment is also checked
+# with the daylight itself (alignment.py). SENSOR_FILE is also used for the UDI maps.
+SENSOR_FILE = os.path.join(CASE_DIR, "precalc", "sensors.csv")
+LOOP_SENSOR_FILE = os.path.join(LOOP_DIR, "sensors.csv")
 SENSOR_TOLERANCE = 0.001   # m, two points closer than this are the same sensor
+ALIGN_MARGIN = 0.10        # alignment check: a mirrored sensor order must not fit better than this
 
 # ==================================================================
 # FACADE GRID  (set automatically from ROOM)
