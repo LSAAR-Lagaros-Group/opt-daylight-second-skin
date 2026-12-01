@@ -9,6 +9,7 @@ One iteration:
 """
 import os
 import re
+import shutil
 import time
 import config
 
@@ -57,7 +58,7 @@ def write_design(x, r, k):
     in the same format as the CSV files that Grasshopper exports (e.g. the averages):
     one line, values separated by commas, value e = element e, Windows line ending.
     Old result files are removed first, so that Python never reads a previous result."""
-    for path in result_paths(r, k) + [config.LOOP_SENSOR_FILE.format(r=r, k=k)]:
+    for path in result_paths(r, k):
         if os.path.exists(path):
             os.remove(path)
     text = ",".join(str(int(value)) for value in x) + "\r\n"
@@ -74,15 +75,17 @@ def write_design(x, r, k):
 
 
 def wait_for_results(r, k):
-    """Wait for the result files of Grasshopper (UDI, UDI_low, UDI_up and the sensor
-    coordinates) and read them.
-    If DONE_FILE is given, Python waits for it; otherwise it waits until all four files
+    """Wait for the three result files of Grasshopper (UDI, UDI_low, UDI_up) and read them.
+    If DONE_FILE is given, Python waits for it; otherwise it waits until all three files
     exist and stop changing in size (Grasshopper has finished writing).
     After reading, the files are moved to the archive folder with the run and iteration
     in their name, so the next iteration starts clean.
+    The sensor coordinates of the loop (LOOP_SENSOR_FILE) are read in every iteration.
+    Grasshopper rewrites this file whenever the sensor grid changes; it is not deleted
+    by Python, only copied to the archive.
     The results are returned in the sensor order of the pre-runs (matched by coordinates)."""
     sensor_path = config.LOOP_SENSOR_FILE.format(r=r, k=k)
-    paths = result_paths(r, k) + [sensor_path]
+    paths = result_paths(r, k)
     done_path = config.DONE_FILE.format(r=r, k=k) if config.DONE_FILE != "" else None
     if r == 1 and k == 1:
         print("  design written to: %s" % config.DESIGN_FILE.format(r=r, k=k))
@@ -101,7 +104,7 @@ def wait_for_results(r, k):
         if int(waited) > last_report:
             last_report = int(waited)
             found = sum(1 for p in paths if os.path.exists(p))
-            print("  ... waiting %d min (result files found: %d of 4)" % (last_report, found))
+            print("  ... waiting %d min (result files found: %d of 3)" % (last_report, found))
         if done_path is not None:
             if os.path.exists(done_path):
                 break
@@ -116,17 +119,22 @@ def wait_for_results(r, k):
     if not (len(udi) == len(udi_low) == len(udi_up)):
         raise ValueError("The three result files have different lengths: %d, %d, %d"
                          % (len(udi), len(udi_low), len(udi_up)))
+    if not os.path.exists(sensor_path):
+        raise FileNotFoundError("Sensor coordinates of the loop not found: %s\n"
+                                "Grasshopper must write the sensor grid of the loop model there."
+                                % sensor_path)
     loop_points = read_points(sensor_path)
     order = sensor_order(loop_points)
-    print("  result files found: 4 of 4, read after %.0f s (%d sensors each)"
+    print("  result files found: 3 of 3, read after %.0f s (%d sensors each)"
           % (time.time() - start, len(udi)))
 
     if config.ARCHIVE_DIR != "":
-        names = METRICS + ["sensors"]
-        for name, p in zip(names, paths):
-            target = os.path.join(config.ARCHIVE_DIR, "%s_r%d_k%d.csv" % (name, r, k))
+        for metric, p in zip(METRICS, paths):
+            target = os.path.join(config.ARCHIVE_DIR, "%s_r%d_k%d.csv" % (metric, r, k))
             make_folder_for(target)
             os.replace(p, target)
+        if k == 1:                                   # one copy of the loop sensors per run
+            shutil.copy(sensor_path, os.path.join(config.ARCHIVE_DIR, "sensors_r%d.csv" % r))
         if done_path is not None and os.path.exists(done_path):
             os.remove(done_path)
 
