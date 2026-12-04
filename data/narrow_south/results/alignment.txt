@@ -1,0 +1,147 @@
+Alignment check, run 1 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 2 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.61
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 3 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.05
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 4 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.05
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 5 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 6 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 7 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 8 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.59
+  mirror y                   +0.05
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 9 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.59
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 10 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 11 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 12 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.05
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 13 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 14 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror x and y             +0.04
+  mirror y                   +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 15 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.59
+  mirror y                   +0.03
+  mirror x and y             +0.02
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 16 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 17 (first simulation)
+  as matched by coordinates  +0.62
+  mirror x                   +0.61
+  mirror y                   +0.04
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 18 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.59
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 19 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 20 (first simulation)
+  as matched by coordinates  +0.62
+  mirror x                   +0.60
+  mirror y                   +0.05
+  mirror x and y             +0.04
+OK: the pre-run maps and the loop have the same sensor order
+
+Alignment check, run 21 (first simulation)
+  as matched by coordinates  +0.61
+  mirror x                   +0.60
+  mirror y                   +0.04
+  mirror x and y             +0.03
+OK: the pre-run maps and the loop have the same sensor order
+
