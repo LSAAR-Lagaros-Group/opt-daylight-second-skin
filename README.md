@@ -69,6 +69,7 @@ opt-daylight-second-skin/
 * `report.py` – figures and summary numbers of the paper (runs at the end of `main.py`, or on its own)
 * `validate_runs.py` – independent check of the runs (see [Verification of the results](#-verification-of-the-results))
 * `swap_test.py` – check of the sensitivity ranking with groups of elements (see [Check of the sensitivity ranking](#-check-of-the-sensitivity-ranking))
+* `make_swap_tests.py` – writes the designs of the check of the sensitivity ranking from the saved runs
 * `louvres_table.py` – fixed louvres: openness, daylight metrics and the variation chosen per case (see [Fixed louvres](#-fixed-louvres-appendix-b))
 * `random_test.py` – comparison of the final design with random layouts of equal openness (see [Random layouts](#-random-layouts-appendix-c))
 * `comparison_maps.py` – UDI maps and numbers of the fully glazed facade, the perforated second skin, the louvres and the optimized second skin
@@ -183,7 +184,9 @@ For each case, one iteration of phase 1 and one of phase 2 of run 1 were taken. 
 * **reversed** – the solids that the sensitivities rank last are opened and the voids that they rank first are restored (the opposite of the algorithm's choice)
 * **random1**, **random2** – random solids are opened and random voids are restored
 
-Files: `data/swap_test/manifest.csv` (case, file, phase, run, iteration, alternative), `data/swap_test/<case>/test_XX.csv` (designs) and `UDI_tN.csv`, `UDI_low_tN.csv`, `UDI_up_tN.csv` (results). From the root of the repository:
+Files: `data/swap_test/manifest.csv` (case, file, phase, run, iteration, alternative), `data/swap_test/<case>/test_XX.csv` (designs) and `UDI_tN.csv`, `UDI_low_tN.csv`, `UDI_up_tN.csv` (results).
+
+The designs of the alternatives are written by `src/make_swap_tests.py` (e.g. `python src/make_swap_tests.py narrow_south 10 26`): it recomputes the sensitivities from the saved runs, checks that they give the update of the algorithm, and writes `test_01.csv` … `test_06.csv` and the lines of the case in `manifest.csv`. From the root of the repository:
 
 ```
 python src/swap_test.py

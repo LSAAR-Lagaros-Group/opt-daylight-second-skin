@@ -14,6 +14,7 @@ Python code of T.O.DAY. The project, the case study, the data and the results ar
 | `report.py` | figures and numbers of the paper from the results folder | Results |
 | `validate_runs.py` | independent check of the saved runs against the equations of the paper | – |
 | `swap_test.py` | check of the sensitivity ranking with groups of elements (data in `data/swap_test/`) | Results, Section 3.2 |
+| `make_swap_tests.py` | writes the designs of the swap test (reversed, random1, random2) from the saved runs | Results, Section 3.2 |
 | `louvres_table.py` | fixed louvres: openness (Eq. B.1), daylight metrics, chosen variation per case | Appendix B, Tables B.5–B.6 |
 | `random_test.py` | final design against random layouts of equal openness: k, p, Z, ranges, voids per height band | Appendix C, Table C.7 |
 | `comparison_maps.py` | UDI maps and numbers of G, P, L and O for every case | Section 3.4, Table 4, Figs. 9–12 |
