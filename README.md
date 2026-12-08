@@ -199,13 +199,11 @@ Result (change after the update):
 | Case | Phase 1: mean UDI, sensitivities / random / reversed | Phase 2: σ UDI, sensitivities / random / reversed |
 |---|---|---|
 | narrow_east | +2.63 / +1.88, +1.23 / +0.01 | −0.34 / −0.38, −0.23 / −0.19 |
-| narrow_south* | +2.05 / +0.90, +1.63 / 0.00 | −0.61 / −0.32, −0.33 / −0.16 |
+| narrow_south | +1.67 / +1.77, +2.08 / +0.26 | −0.25 / −0.28, −0.34 / −0.16 |
 | wide_east | +6.10 / +3.58, +3.82 / −2.13 | −0.64 / −0.56, −0.29 / −0.09 |
 | wide_south | +7.44 / +4.04, +5.10 / −0.62 | −0.35 / −0.21, −0.30 / −0.09 |
 
-The choice of the sensitivities is the best, or within the noise of the best, in all cases and both phases, and the reversed choice is the worst.
-
-\* narrow_south: from the previous run of this case; to be repeated with the final run (`TODO`).
+The reversed choice is the worst in all cases and both phases. The choice of the sensitivities is the best in wide_east and wide_south in both phases, and in narrow_east in phase 1; in narrow_east phase 2 one random choice reduced $\sigma_{UDI}$ slightly more (−0.38 against −0.34), and in narrow_south (iterations 10 and 26 of run 1) both random choices gave slightly larger changes than the sensitivities in both phases.
 
 ## 🪟 Fixed louvres (Appendix B)
 
