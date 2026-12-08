@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Grasshopper and Rhino backups
+*.ghx.bak
+*.gh.bak
+*.3dmbak
+*.rhl
+
+# test runs of main.py (TEST = True)
+data/*/results_test/
+
+# operating system
+Thumbs.db
+desktop.ini
+.DS_Store

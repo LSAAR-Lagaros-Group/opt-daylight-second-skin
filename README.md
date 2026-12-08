@@ -18,12 +18,13 @@ T.O.DAY is a design tool for the daylight remediation of rooms behind glass faca
 
 Related publication:
 
-> Gonidakis, D. N., Lagaros, N. D. *Daylight-Driven Topology Optimization: A Second-Skin Retrofitting Approach for Glass Facades of Office Buildings.* Building and Environment (in preparation).
+> Gonidakis, D. N., Lagaros, N. D. *Daylight-Driven Topology Optimization of Second Skins for Retrofitting Highly Glazed Office Facades in a Mediterranean Climate.* Building and Environment (under review).
 
 ## ⚙️ Requirements
 
 * **Python 3** – the optimization (`main.py`, `beso.py`, `precalc.py`, `grasshopper.py`) uses the standard library only
-* `matplotlib` – figures of the paper (`report.py`)
+* `matplotlib` – figures of the paper (`report.py`, `comparison_maps.py`)
+* Standard library only – reference facades and random layouts (`louvres_table.py`, `random_test.py`)
 * `numpy` – verification of the runs and check of the sensitivity ranking (`validate_runs.py`, `swap_test.py`)
 * **Rhino + Grasshopper** with **Ladybug Tools / Honeybee** and **Radiance** – pre-calculation and simulations
 * `numpy`, `scipy`, `matplotlib` – structural sizing (`src/structural/`)
@@ -44,6 +45,8 @@ opt-daylight-second-skin/
 │       ├── loop/         files exchanged between Python and Grasshopper in the optimization loop
 │       ├── glazing/      reference case: fully glazed facade (existing state)
 │       ├── perforated/   reference case: uniformly perforated second skin
+│       ├── louvre/       reference case: fixed louvres, 9 variations (Appendix B)
+│       ├── random/       random layouts with the same number of voids as the final design (Appendix C)
 │       └── results/      output of the optimization runs
 │           ├── design_run{r}.csv, udi_run{r}.csv   design and UDI chosen in each run
 │           └── archive/  design, UDI, UDI low and UDI up of every iteration of every run
@@ -66,6 +69,10 @@ opt-daylight-second-skin/
 * `report.py` – figures and summary numbers of the paper (runs at the end of `main.py`, or on its own)
 * `validate_runs.py` – independent check of the runs (see [Verification of the results](#-verification-of-the-results))
 * `swap_test.py` – check of the sensitivity ranking with groups of elements (see [Check of the sensitivity ranking](#-check-of-the-sensitivity-ranking))
+* `louvres_table.py` – fixed louvres: openness, daylight metrics and the variation chosen per case (see [Fixed louvres](#-fixed-louvres-appendix-b))
+* `random_test.py` – comparison of the final design with random layouts of equal openness (see [Random layouts](#-random-layouts-appendix-c))
+* `comparison_maps.py` – UDI maps and numbers of the fully glazed facade, the perforated second skin, the louvres and the optimized second skin
+* `gh_components/` – GhPython components of Grasshopper that write the random layouts (`random_full.py`, `row_shuffle.py`)
 * `structural/` – structural sizing of the second skin for wind load (see `src/structural/README.md`)
 
 ### `benchmarks`
@@ -93,7 +100,7 @@ Two shoebox rooms in Athens, each with east and south orientation (four cases):
 
 1. Open `benchmarks/shoebox.3dm` and `benchmarks/trial_sun_update_withcsv_simpleshoebox.gh`; set the room, the orientation (north angle) and the weather file.
 2. Run the pre-calculation in Grasshopper: one mean-illuminance file per element (`average{e}_.csv`); the `HB Annual Average Values` component is used without `_hoys_`, so the mean is over all 8760 hours of the year. Ready pre-calculation data of the four cases are in `data/<case>/precalc/`.
-3. In `src/config.py` set `ROOM` (`"narrow"` or `"wide"`), `ORIENTATION` (`"east"` or `"south"`) and `BASE_DIR` (the folder that contains the case folders). The grid size is set automatically from `ROOM`.
+3. In `src/config.py` set `ROOM` (`"narrow"` or `"wide"`), `ORIENTATION` (`"east"` or `"south"`) `BASE_DIR` is the `data` folder of the repository by default (change it only to run the cases from another folder). The grid size is set automatically from `ROOM`.
 4. Start the Grasshopper loop.
 5. Navigate to `/src` and run: `python main.py`
 
@@ -134,8 +141,14 @@ File names may contain `{r}` (run number) and `{k}` (iteration number). Full pat
 * `frequency_map.csv` – share of runs in which each element is void
 * `final_design.csv` – final design
 * `final_evaluation.csv`, `udi_final.csv` – simulation of the final design
-* `comparison.csv` – fully glazed, perforated and optimized second skin
+* `comparison.csv` – fully glazed, perforated, louvres and optimized second skin (`comparison_maps.py`)
+* `random_layouts.csv` – one line per random layout (`random_test.py`)
 * `convergence`, `frequency_and_uncertainty`, `udi_maps_comparison` (`.png` / `.pdf`) – figures of the paper
+
+**`results/`**
+
+* `louvres.csv` – the 36 louvre variations, the chosen one per case marked (`louvres_table.py`)
+* `random_test.csv`, `random_test.txt` – final design against the random layouts, one line per case (`random_test.py`)
 * `report.txt` – numbers for the paper
 
 ## ✅ Verification of the results
@@ -152,7 +165,7 @@ Expected output:
 
 ```
 narrow_east:  21 runs, 1185 iterations, same elements as the paper's equations: 1185/1185, update conditions satisfied: 1185/1185
-narrow_south: 21 runs,  919 iterations, same elements as the paper's equations:  919/919,  update conditions satisfied:  919/919
+narrow_south: 21 runs, 1093 iterations, same elements as the paper's equations: 1093/1093, update conditions satisfied: 1093/1093
 wide_east:    21 runs,  777 iterations, same elements as the paper's equations:  777/777,  update conditions satisfied:  777/777
 wide_south:   21 runs,  767 iterations, same elements as the paper's equations:  767/767,  update conditions satisfied:  767/767
 ```
@@ -179,11 +192,80 @@ Result (change after the update):
 | Case | Phase 1: mean UDI, sensitivities / random / reversed | Phase 2: σ UDI, sensitivities / random / reversed |
 |---|---|---|
 | narrow_east | +2.63 / +1.88, +1.23 / +0.01 | −0.34 / −0.38, −0.23 / −0.19 |
-| narrow_south | +2.05 / +0.90, +1.63 / 0.00 | −0.61 / −0.32, −0.33 / −0.16 |
+| narrow_south* | +2.05 / +0.90, +1.63 / 0.00 | −0.61 / −0.32, −0.33 / −0.16 |
 | wide_east | +6.10 / +3.58, +3.82 / −2.13 | −0.64 / −0.56, −0.29 / −0.09 |
 | wide_south | +7.44 / +4.04, +5.10 / −0.62 | −0.35 / −0.21, −0.30 / −0.09 |
 
 The choice of the sensitivities is the best, or within the noise of the best, in all cases and both phases, and the reversed choice is the worst.
+
+\* narrow_south: from the previous run of this case; to be repeated with the final run (`TODO`).
+
+## 🪟 Fixed louvres (Appendix B)
+
+Fixed louvres are the reference passive solution. They were not chosen by hand: 9 variations per case were simulated in Grasshopper (Colibri) with the same sensors, occupied hours and Radiance settings as the second skin, and one variation per case is chosen with the rule of the optimization (minimum $\sigma_{UDI}$ among the variations with mean UDI ≥ 80%).
+
+* Blades: vertical on the east facades, horizontal on the south facades; depth $d$ = 12 cm, thickness $t$ = 2 cm, 25 cm in front of the glazing.
+* Files: `data/<case>/louvre/UDIdistance{i}_slope{j}_.csv` (and `UDI_low…`, `UDI_up…`, `ASE…`); `i` = 0, 1, 2 → spacing $s$ = 8, 12, 24 cm ($d/s$ = 1.5, 1.0, 0.5); `j` = 0, 1, 2 → slope 0°, 30°, 45°.
+* Openness (Eq. B.1): $O_p = 1 - (d \sin\alpha + t \cos\alpha)/s$.
+
+From the root of the repository:
+
+```
+python src/louvres_table.py
+```
+
+Chosen variations (Tables B.5 and B.6 of the paper):
+
+| Case | Blades | $d/s$ | Slope | Openness | Mean UDI | $\sigma_{UDI}$ |
+|---|---|---|---|---|---|---|
+| wide_east | vertical | 1.5 | 30° | 3.3% | 89.9% | 3.4 |
+| wide_south | horizontal | 1.0 | 45° | 17.5% | 93.0% | 0.9 |
+| narrow_east | vertical | 1.5 | 0° | 75.0% | 86.7% | 4.2 |
+| narrow_south | horizontal | 1.5 | 0° | 75.0% | 91.0% | 2.0 |
+
+## 🎲 Random layouts (Appendix C)
+
+Does the final design work because of where its voids are, or only because of how many there are? For every case, 99 random layouts with the same number of voids as the final design were simulated (seeds 1–99), with the same model, sensors, weather file, occupied hours and Radiance settings.
+
+* Grasshopper: the GhPython component `src/gh_components/random_full.py` (inputs `seed`, `path` = the final design, `out_dir`) shuffles all elements of the final design and writes `design_s{seed}.csv`; Colibri runs the seeds 1–99 and Grasshopper writes `{seed}UDI_.csv`, `{seed}UDI_low_.csv`, `{seed}UDI_up_.csv` to `data/<case>/random/`. `row_shuffle.py` shuffles only within each row (same number of voids per row as the final design).
+* Main statistic, declared before the simulations: $\sigma_{UDI}$. $k$ = random layouts with $\sigma_{UDI}$ ≤ that of the final design (ties count against it), $p = (k+1)/(N+1)$, $Z$ = (mean $\sigma_{UDI}$ of the random layouts − $\sigma_{UDI}$ of the final design) / their standard deviation. The other metrics are reported descriptively.
+
+From the root of the repository:
+
+```
+python src/random_test.py
+```
+
+Expected output (Table C.7 of the paper):
+
+| Case | Voids | $k$ | $p$ | $Z$ | Random layouts reaching the final design in mean UDI, below 100 lx and lowest sensor |
+|---|---|---|---|---|---|
+| wide_east | 219 | 8 | 0.09 | 1.28 | 0 / 99 |
+| wide_south | 201 | 4 | 0.05 | 1.45 | 0 / 99 |
+| narrow_east | 239 | 0 | 0.01 | 10.16 | 0 / 99 |
+| narrow_south | 220 | 0 | 0.01 | 6.43 | 0 / 99 (lowest sensor: 1 / 99) |
+
+## 🗺️ Comparison maps
+
+`src/comparison_maps.py` draws, for every case, the fully glazed facade (G), the perforated second skin (P), the chosen louvres (L) and the optimized second skin (O): facade, UDI, UDI below 100 lx and above 2000 lx, with the glazing at the bottom edge of every map.
+
+```
+python src/comparison_maps.py              (all cases)
+python src/comparison_maps.py narrow_east  (one case)
+```
+
+The results of the optimized skin are in the sensor order of the pre-runs (`grasshopper.py`); the files of G, P and L come straight from Grasshopper, in the sensor order of their own model, which in the narrow-front room is rotated by 180° with respect to the pre-run model. The script puts every facade in the order of the pre-runs (as it is or rotated by 180°, whichever agrees with the light of the optimized skin) and prints the scores of both orientations.
+
+## 📑 Scripts and the paper
+
+| Paper | Script | Output |
+|---|---|---|
+| Table 3, Figs. 6–8 | `main.py` → `report.py` | `results/<case>/report.txt`, `convergence`, `frequency_and_uncertainty` |
+| Table 4, Figs. 9–12 | `comparison_maps.py` | `results/<case>/comparison.csv`, `udi_maps_comparison` |
+| Section 3.2 (sensitivity ranking) | `swap_test.py` | printed |
+| Tables B.5, B.6 | `louvres_table.py` | `results/louvres.csv` |
+| Table C.7 | `random_test.py` | `results/random_test.csv`, `random_test.txt` |
+| Verification of the runs | `validate_runs.py` | printed |
 
 ## 🧱 Structural Sizing
 

@@ -14,6 +14,10 @@ Python code of T.O.DAY. The project, the case study, the data and the results ar
 | `report.py` | figures and numbers of the paper from the results folder | Results |
 | `validate_runs.py` | independent check of the saved runs against the equations of the paper | – |
 | `swap_test.py` | check of the sensitivity ranking with groups of elements (data in `data/swap_test/`) | Results, Section 3.2 |
+| `louvres_table.py` | fixed louvres: openness (Eq. B.1), daylight metrics, chosen variation per case | Appendix B, Tables B.5–B.6 |
+| `random_test.py` | final design against random layouts of equal openness: k, p, Z, ranges, voids per height band | Appendix C, Table C.7 |
+| `comparison_maps.py` | UDI maps and numbers of G, P, L and O for every case | Section 3.4, Table 4, Figs. 9–12 |
+| `gh_components/` | GhPython components that write the random layouts (`random_full.py`: whole facade, `row_shuffle.py`: within each row) | Appendix C |
 | `structural/` | structural sizing of the printed second skin for wind ([README](structural/README.md)) | – |
 | `test_design_narrow.csv`, `test_design_wide.csv` | test designs for checking the loop with Grasshopper | – |
 
@@ -46,7 +50,7 @@ Python code of T.O.DAY. The project, the case study, the data and the results ar
 
 ## Run
 
-1. Set `ROOM`, `ORIENTATION` and `BASE_DIR` in `config.py`.
+1. Set `ROOM` and `ORIENTATION` in `config.py` (`BASE_DIR` is the `data` folder of the repository by default).
 2. Start the Grasshopper loop (`benchmarks/trial_sun_update_withcsv_simpleshoebox.gh`).
 3. From this folder: `python main.py`
 

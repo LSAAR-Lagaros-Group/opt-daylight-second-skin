@@ -17,8 +17,8 @@ TEST = False             # True: short trial (1 run, 3 iterations, no final eval
 # ==================================================================
 # FOLDERS AND FILES  (set your own paths and names here)
 # ==================================================================
-BASE_DIR = r"C:\Users\Dimitrios\lpthw\retrofitting"                                  # main folder of the project
-CASE_DIR = os.path.join(BASE_DIR, ROOM + "_" + ORIENTATION)   # e.g. C:\TODAY\wide_east
+BASE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")   # folder data of the repository
+CASE_DIR = os.path.join(BASE_DIR, ROOM + "_" + ORIENTATION)   # e.g. data\wide_east
 LOOP_DIR = os.path.join(CASE_DIR, "loop")               # exchange folder with Grasshopper
 
 # pre-runs of this case: mean illuminance map of element e   ({e} = element number)

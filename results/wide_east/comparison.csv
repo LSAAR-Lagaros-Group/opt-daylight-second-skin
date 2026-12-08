@@ -1,4 +1,5 @@
 facade,mean_UDI,sigma_UDI,below_100lx,above_2000lx,sensors_below_target,sensors,lowest_sensor_UDI
-Fully glazed,20.12,9.541,2.57,77.31,800,800,8.88
-Perforated,77.30,3.206,4.23,18.47,668,800,71.26
-Second skin,90.92,1.330,7.70,1.38,0,800,86.36
+Fully glazed (G),20.12,9.541,2.57,77.31,800,800,8.88
+Perforated (P),77.30,3.206,4.23,18.47,668,800,71.26
+Louvres (L),89.88,3.425,5.62,4.50,10,800,73.78
+Second skin (O),90.92,1.330,7.70,1.38,0,800,86.36
