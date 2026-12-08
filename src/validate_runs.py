@@ -43,6 +43,7 @@ import argparse
 import glob
 import io
 import os
+import re
 import zipfile
 
 import numpy as np
@@ -75,6 +76,36 @@ class Archive:
         with self.zip.open(self.names[name]) as f:
             return np.loadtxt(io.TextIOWrapper(f), delimiter=",").ravel()
 
+    def text(self, name):
+        if self.zip is None:
+            with open(self.names[name]) as f:
+                return f.read()
+        with self.zip.open(self.names[name]) as f:
+            return io.TextIOWrapper(f).read()
+
+
+def parse_points(text):
+    """x,y of every sensor (one sensor per line, or "x,y","x,y",... on one line), as grasshopper.py."""
+    items = re.findall(r'"([^"]*)"', text) if '"' in text else text.splitlines()
+    points = []
+    for item in items:
+        parts = [p for p in re.split(r"[,\s]+", item.strip()) if p != ""]
+        if len(parts) >= 2:
+            points.append((float(parts[0]), float(parts[1])))
+    return points
+
+
+def sensor_order(pre_points, loop_points, tol=0.001):
+    """For every pre-run sensor, the index of the same point in the loop results
+    (grids compared relative to their lower-left corner, as grasshopper.sensor_order)."""
+    px0 = min(x for x, y in pre_points)
+    py0 = min(y for x, y in pre_points)
+    lx0 = min(x for x, y in loop_points)
+    ly0 = min(y for x, y in loop_points)
+    key = lambda x, y: (round(x / tol), round(y / tol))
+    index = {key(x - lx0, y - ly0): i for i, (x, y) in enumerate(loop_points)}
+    return np.array([index[key(x - px0, y - py0)] for x, y in pre_points])
+
 
 def filter_matrix(n_elements, rows, size, r_min):
     # elements are numbered column by column, `rows` elements per column
@@ -98,16 +129,26 @@ def check_case(name, precalc, arch, rows, size, r_min, target):
     H = filter_matrix(n, rows, size, r_min)
     Hsum = H.sum(1)
     runs = sorted({int(n.split("_r")[1].split("_")[0]) for n in ar.names if n.startswith("design_r")} - {0})
+    # The archive keeps the result files as Grasshopper wrote them. If the loop sensors were saved
+    # (sensors_r{r}.csv), main.py put the results in the sensor order of the pre-runs during the run;
+    # the same is done here, with the sensor coordinates of the pre-runs (precalc/sensors.csv).
+    pre_file = os.path.join(precalc, "sensors.csv")
+    pre_points = parse_points(open(pre_file).read()) if os.path.exists(pre_file) else None
 
     total = exact = rule_ok = 0
     mismatches = []
     for r in runs:
         hat = None
+        order = None
+        if pre_points is not None and ar.has(f"sensors_r{r}.csv"):
+            order = sensor_order(pre_points, parse_points(ar.text(f"sensors_r{r}.csv")))
         k = 1
         while ar.has(f"design_r{r}_k{k + 1}.csv"):
             low = ar.load(f"UDI_low_r{r}_k{k}.csv")
             up = ar.load(f"UDI_up_r{r}_k{k}.csv")
             udi = ar.load(f"UDI_r{r}_k{k}.csv")
+            if order is not None:          # results in the sensor order of the pre-runs
+                low, up, udi = low[order], up[order], udi[order]
             w = (low - up) / 100.0
             tilde = (H @ (E @ w)) / Hsum
             hat = tilde if hat is None else 0.5 * (tilde + hat)

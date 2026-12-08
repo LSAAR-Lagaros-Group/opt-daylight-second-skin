@@ -94,7 +94,7 @@ Two shoebox rooms in Athens, each with east and south orientation (four cases):
 * Second skin 25 cm in front of the glazing, elements of 15 × 15 cm.
 * Work plane at 0.75 m, sensor grid of 15 cm.
 * UDI range 100–2000 lux, target mean UDI 80%.
-* North angle in Grasshopper: south = `TODO`, east = `TODO`.
+* North angle in Grasshopper: south = 0°, east = 270°.
 
 ## 🚀 Execution Instructions
 
@@ -169,6 +169,8 @@ narrow_south: 21 runs, 1093 iterations, same elements as the paper's equations: 
 wide_east:    21 runs,  777 iterations, same elements as the paper's equations:  777/777,  update conditions satisfied:  777/777
 wide_south:   21 runs,  767 iterations, same elements as the paper's equations:  767/767,  update conditions satisfied:  767/767
 ```
+
+If the archive contains the loop sensor coordinates (`sensors_r{r}.csv`, written by `grasshopper.py`), the results of that run are first put in the sensor order of the pre-runs, as `main.py` did during the run (in `narrow_south` the loop model lists the sensors rotated by 180° with respect to the pre-run model).
 
 One case: `python src/validate_runs.py narrow_east`. Other folders: `python src/validate_runs.py --name <case> --precalc <folder> --archive <folder>`.
 

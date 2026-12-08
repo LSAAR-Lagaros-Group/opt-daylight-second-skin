@@ -8,14 +8,15 @@ For every facade, on one A4 page: facade elevation | UDI | UDI < 100 lx | UDI > 
 Same colour scale (0-100 %) in all maps, the Ladybug colours, as report.py.
 
 Sensor order
-    The results of the optimized skin (archive, r0_k0) are in the sensor order of the pre-runs
-    (grasshopper.py puts every loop result in that order), so they are drawn with
-    data/<case>/precalc/sensors.csv. The files of G, P and L come straight from Grasshopper, in the
-    sensor order of their own model. In the narrow-front room that model is rotated by 180 degrees
-    with respect to the pre-run model (for narrow_south this is confirmed by the coordinates of the
-    loop sensors, data/narrow_south/results/archive/sensors_r1.csv). So every facade is put in the
-    order of the pre-runs either as it is or rotated by 180 degrees, whichever agrees with the light
-    of the optimized skin: the pattern (UDI_up - UDI_low) is brighter near the glazing in every facade.
+    All maps are drawn in the sensor order of the pre-runs (data/<case>/precalc/sensors.csv).
+    The archive keeps the results of the optimized skin (r0_k0) as Grasshopper wrote them. If the
+    loop sensors were saved (archive/sensors_r0.csv or sensors_r1.csv), the results are put in the
+    order of the pre-runs with the coordinates, as main.py did during the run (grasshopper.py);
+    otherwise the loop and the pre-runs had the same order.
+    The files of G, P and L come straight from Grasshopper, in the sensor order of their own model,
+    which may be rotated by 180 degrees. Each of them is put in the order of the pre-runs either as
+    it is or rotated by 180 degrees, whichever agrees with the light of the optimized skin: the
+    pattern (UDI_up - UDI_low) is brighter near the glazing in every facade.
     The scores are printed; a facade with no clear answer is reported.
     The maps are drawn with the glazing at the bottom edge, as in Fig. 5 of the paper
     (y = distance from the glazing).
@@ -127,6 +128,20 @@ def rotation_order(points):
         y2 = ys[len(ys) - 1 - ys.index(y)]
         order.append(index[(x2, y2)])
     return order
+
+
+def coordinate_order(pre_points, loop_points, tol=0.001):
+    """For every pre-run sensor, the index of the same point in the loop results
+    (grids compared relative to their lower-left corner, as grasshopper.sensor_order)."""
+    px0 = min(x for x, y in pre_points)
+    py0 = min(y for x, y in pre_points)
+    lx0 = min(x for x, y in loop_points)
+    ly0 = min(y for x, y in loop_points)
+    key = lambda x, y: (round(x / tol), round(y / tol))
+    index = {}
+    for i, (x, y) in enumerate(loop_points):
+        index[key(x - lx0, y - ly0)] = i
+    return [index[key(x - px0, y - py0)] for x, y in pre_points]
 
 
 def correlation(a, b):
@@ -348,8 +363,16 @@ def case_maps(case):
     points = read_points(os.path.join(data, "precalc", "sensors.csv"))
     turn = rotation_order(points)
 
-    # optimized skin: already in the sensor order of the pre-runs
-    o_values = [read_values(os.path.join(data, "results", "archive", "%s_r0_k0.csv" % m)) for m in METRICS]
+    # optimized skin: put in the sensor order of the pre-runs, if the loop sensors were saved
+    archive = os.path.join(data, "results", "archive")
+    o_values = [read_values(os.path.join(archive, "%s_r0_k0.csv" % m)) for m in METRICS]
+    for name in ("sensors_r0.csv", "sensors_r1.csv"):
+        loop_file = os.path.join(archive, name)
+        if os.path.exists(loop_file):
+            order = coordinate_order(points, read_points(loop_file))
+            o_values = [[v[i] for i in order] for v in o_values]
+            print("\n%s: optimized skin put in the sensor order of the pre-runs with %s" % (case, name))
+            break
     reference = [u - l for u, l in zip(o_values[2], o_values[1])]
 
     facades = [("Fully glazed (G)", [os.path.join(data, "glazing", "%s_.csv" % m) for m in METRICS], ("glass",)),
