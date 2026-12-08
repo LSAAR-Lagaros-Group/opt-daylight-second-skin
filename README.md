@@ -23,7 +23,7 @@ Related publication:
 ## ⚙️ Requirements
 
 * **Python 3** – the optimization (`main.py`, `beso.py`, `precalc.py`, `grasshopper.py`) uses the standard library only
-* `matplotlib` – figures of the paper (`report.py`, `comparison_maps.py`)
+* `matplotlib` – figures of the paper (`report.py`, `comparison_maps.py`, `paper_figures.py`)
 * Standard library only – reference facades and random layouts (`louvres_table.py`, `random_test.py`)
 * `numpy` – verification of the runs and check of the sensitivity ranking (`validate_runs.py`, `swap_test.py`)
 * **Rhino + Grasshopper** with **Ladybug Tools / Honeybee** and **Radiance** – pre-calculation and simulations
@@ -73,6 +73,7 @@ opt-daylight-second-skin/
 * `louvres_table.py` – fixed louvres: openness, daylight metrics and the variation chosen per case (see [Fixed louvres](#-fixed-louvres-appendix-b))
 * `random_test.py` – comparison of the final design with random layouts of equal openness (see [Random layouts](#-random-layouts-appendix-c))
 * `comparison_maps.py` – UDI maps and numbers of the fully glazed facade, the perforated second skin, the louvres and the optimized second skin
+* `paper_figures.py` – figures that combine the four cases: convergence (Fig. 6) and random layouts (Appendix C)
 * `gh_components/` – GhPython components of Grasshopper that write the random layouts (`random_full.py`, `row_shuffle.py`)
 * `structural/` – structural sizing of the second skin for wind load (see `src/structural/README.md`)
 
@@ -150,6 +151,7 @@ File names may contain `{r}` (run number) and `{k}` (iteration number). Full pat
 
 * `louvres.csv` – the 36 louvre variations, the chosen one per case marked (`louvres_table.py`)
 * `random_test.csv`, `random_test.txt` – final design against the random layouts, one line per case (`random_test.py`)
+* `convergence_all`, `random_layouts` (`.png` / `.pdf`) – figures of the four cases together (`paper_figures.py`)
 * `report.txt` – numbers for the paper
 
 ## ✅ Verification of the results
@@ -265,11 +267,13 @@ The results of the optimized skin are in the sensor order of the pre-runs (`gras
 
 | Paper | Script | Output |
 |---|---|---|
-| Table 3, Figs. 6–8 | `main.py` → `report.py` | `results/<case>/report.txt`, `convergence`, `frequency_and_uncertainty` |
+| Table 3, Figs. 7–8 | `main.py` → `report.py` | `results/<case>/report.txt`, `frequency_and_uncertainty` |
+| Fig. 6 | `paper_figures.py` | `results/convergence_all` |
 | Table 4, Figs. 9–12 | `comparison_maps.py` | `results/<case>/comparison.csv`, `udi_maps_comparison` |
 | Section 3.2 (sensitivity ranking) | `swap_test.py` | printed |
 | Tables B.5, B.6 | `louvres_table.py` | `results/louvres.csv` |
 | Table C.7 | `random_test.py` | `results/random_test.csv`, `random_test.txt` |
+| Appendix C figure | `paper_figures.py` (after `random_test.py` and `louvres_table.py`) | `results/random_layouts` |
 | Verification of the runs | `validate_runs.py` | printed |
 
 ## 🧱 Structural Sizing
