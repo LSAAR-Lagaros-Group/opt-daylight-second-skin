@@ -1,0 +1,10 @@
+in:distance,in:slope,out:distance,out:slope,img
+8,0,8,0,8.png
+12,0,12,0,12.png
+24,0,24,0,24.png
+8,30,8,30,8.png
+12,30,12,30,12.png
+24,30,24,30,24.png
+8,45,8,45,8.png
+12,45,12,45,12.png
+24,45,24,45,24.png
