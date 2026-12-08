@@ -1,0 +1,5 @@
+case,voids,N,k,p,Z,rank_of_O,O_mean_UDI,O_sigma_UDI,O_below_100lx,O_above_2000lx,O_lowest_sensor,R_mean_UDI,R_mean_UDI_min,R_mean_UDI_max,R_sigma_UDI,R_sigma_UDI_min,R_sigma_UDI_max,R_below_100lx,R_below_100lx_min,R_below_100lx_max,R_above_2000lx,R_above_2000lx_min,R_above_2000lx_max,R_lowest_sensor,R_lowest_sensor_min,R_lowest_sensor_max,R_sensors_below_target,R_mean_ge_O,R_below_100lx_le_O,R_above_2000lx_le_O,R_lowest_ge_O,R_all_sensors_ge_target,R_better_in_all
+wide_east,219,99,8,0.09,1.28,9,90.92,1.330,7.70,1.38,86.36,88.858,88.230,89.464,1.641,1.199,2.388,10.517,9.819,11.224,0.625,0.546,0.718,79.278,67.180,84.380,1.03,0,0,99,0,53,0
+wide_south,201,99,4,0.05,1.44,5,91.31,0.900,7.17,1.52,87.75,90.303,89.736,90.690,1.195,0.848,1.902,8.847,8.389,9.482,0.850,0.770,0.963,83.399,74.250,86.770,0.27,0,0,99,0,85,0
+narrow_east,239,99,0,0.01,10.16,1,88.81,2.278,8.84,2.35,82.74,87.466,87.065,87.907,3.750,3.314,4.066,11.129,10.529,11.562,1.404,1.137,1.695,76.667,73.780,79.150,20.69,0,0,99,0,0,0
+narrow_south,220,99,0,0.01,6.43,1,89.46,1.994,7.90,2.63,81.81,88.558,88.058,88.968,3.087,2.704,3.524,9.892,9.461,10.388,1.550,1.259,2.138,79.269,75.150,81.970,1.97,0,0,99,1,24,0

@@ -241,7 +241,7 @@ Expected output (Table C.7 of the paper):
 | Case | Voids | $k$ | $p$ | $Z$ | Random layouts reaching the final design in mean UDI, below 100 lx and lowest sensor |
 |---|---|---|---|---|---|
 | wide_east | 219 | 8 | 0.09 | 1.28 | 0 / 99 |
-| wide_south | 201 | 4 | 0.05 | 1.45 | 0 / 99 |
+| wide_south | 201 | 4 | 0.05 | 1.44 | 0 / 99 |
 | narrow_east | 239 | 0 | 0.01 | 10.16 | 0 / 99 |
 | narrow_south | 220 | 0 | 0.01 | 6.43 | 0 / 99 (lowest sensor: 1 / 99) |
 

@@ -1,0 +1,64 @@
+wide_east: 219 voids, 99 random layouts
+  sigma UDI: k = 8, p = 0.09, Z = 1.28, O ranks 9 of 100
+                    O       R mean   [min - max]
+  mean UDI         90.92     88.86   [88.23 - 89.46]
+  sigma UDI         1.33      1.64   [1.20 - 2.39]
+  below 100 lx      7.70     10.52   [9.82 - 11.22]
+  above 2000 lx     1.38      0.62   [0.55 - 0.72]
+  lowest sensor    86.36     79.28   [67.18 - 84.38]
+  random layouts that reach O: mean UDI 0/99, below 100 lx 0/99, above 2000 lx 99/99, lowest sensor 0/99, all four together 0/99
+  random layouts with all sensors >= 80 %: 53/99 (O: yes)
+  voids per height band   O    R mean   corr. with mean UDI   corr. with sigma UDI
+    0.00-0.90 m             0     65.3   -0.83                 +0.20
+    0.90-1.50 m           118     44.9   +0.55                 -0.09
+    1.50-2.25 m            76     54.3   +0.50                 -0.06
+    2.25-3.00 m            25     54.4   -0.13                 -0.08
+
+wide_south: 201 voids, 99 random layouts
+  sigma UDI: k = 4, p = 0.05, Z = 1.44, O ranks 5 of 100
+                    O       R mean   [min - max]
+  mean UDI         91.31     90.30   [89.74 - 90.69]
+  sigma UDI         0.90      1.19   [0.85 - 1.90]
+  below 100 lx      7.17      8.85   [8.39 - 9.48]
+  above 2000 lx     1.52      0.85   [0.77 - 0.96]
+  lowest sensor    87.75     83.40   [74.25 - 86.77]
+  random layouts that reach O: mean UDI 0/99, below 100 lx 0/99, above 2000 lx 99/99, lowest sensor 0/99, all four together 0/99
+  random layouts with all sensors >= 80 %: 85/99 (O: yes)
+  voids per height band   O    R mean   corr. with mean UDI   corr. with sigma UDI
+    0.00-0.90 m             0     59.9   -0.80                 +0.38
+    0.90-1.50 m            85     40.5   +0.62                 -0.32
+    1.50-2.25 m            47     50.2   +0.24                 -0.03
+    2.25-3.00 m            69     50.4   +0.03                 -0.08
+
+narrow_east: 239 voids, 99 random layouts
+  sigma UDI: k = 0, p = 0.01, Z = 10.16, O ranks 1 of 100
+                    O       R mean   [min - max]
+  mean UDI         88.81     87.47   [87.06 - 87.91]
+  sigma UDI         2.28      3.75   [3.31 - 4.07]
+  below 100 lx      8.84     11.13   [10.53 - 11.56]
+  above 2000 lx     2.35      1.40   [1.14 - 1.69]
+  lowest sensor    82.74     76.67   [73.78 - 79.15]
+  random layouts that reach O: mean UDI 0/99, below 100 lx 0/99, above 2000 lx 99/99, lowest sensor 0/99, all four together 0/99
+  random layouts with all sensors >= 80 %: 0/99 (O: yes)
+  voids per height band   O    R mean   corr. with mean UDI   corr. with sigma UDI
+    0.00-0.90 m             0     72.1   -0.55                 +0.88
+    0.90-1.50 m            45     47.4   -0.42                 -0.07
+    1.50-2.25 m            94     60.1   +0.47                 -0.45
+    2.25-3.00 m           100     59.5   +0.51                 -0.42
+
+narrow_south: 220 voids, 99 random layouts
+  sigma UDI: k = 0, p = 0.01, Z = 6.43, O ranks 1 of 100
+                    O       R mean   [min - max]
+  mean UDI         89.46     88.56   [88.06 - 88.97]
+  sigma UDI         1.99      3.09   [2.70 - 3.52]
+  below 100 lx      7.90      9.89   [9.46 - 10.39]
+  above 2000 lx     2.63      1.55   [1.26 - 2.14]
+  lowest sensor    81.81     79.27   [75.15 - 81.97]
+  random layouts that reach O: mean UDI 0/99, below 100 lx 0/99, above 2000 lx 99/99, lowest sensor 1/99, all four together 0/99
+  random layouts with all sensors >= 80 %: 24/99 (O: yes)
+  voids per height band   O    R mean   corr. with mean UDI   corr. with sigma UDI
+    0.00-0.90 m             0     66.2   -0.48                 +0.81
+    0.90-1.50 m            44     43.9   -0.47                 +0.07
+    1.50-2.25 m            76     55.0   +0.44                 -0.47
+    2.25-3.00 m           100     54.8   +0.54                 -0.49
+
