@@ -18,7 +18,7 @@ T.O.DAY is a design tool for the daylight remediation of rooms behind glass faca
 
 Related publication:
 
-> Gonidakis, D. N., Lagaros, N. D. *Daylight-Driven Topology Optimization of Second Skins for Retrofitting Highly Glazed Office Facades in a Mediterranean Climate.* Building and Environment (under review).
+> Gonidakis, D. N., Lagaros, N. D. *Daylight-Driven Topology Optimization of Second Skins for Retrofitting Highly Glazed Office Facades in a Mediterranean Climate.* Building and Environment (submitted).
 
 ## ⚙️ Requirements
 
@@ -26,7 +26,7 @@ Related publication:
 * `matplotlib` – figures of the paper (`report.py`, `comparison_maps.py`, `paper_figures.py`)
 * Standard library only – reference facades and random layouts (`louvres_table.py`, `random_test.py`)
 * `numpy` – verification of the runs and check of the sensitivity ranking (`validate_runs.py`, `swap_test.py`)
-* **Rhino + Grasshopper** with **Ladybug Tools / Honeybee** and **Radiance** – pre-calculation and simulations
+* **Rhino 7 + Grasshopper** with **Ladybug Tools / Honeybee 1.10.00** and **Radiance** – pre-calculation and simulations
 * `numpy`, `scipy`, `matplotlib` – structural sizing (`src/structural/`)
 
 ## 📁 Repository Structure
@@ -45,8 +45,8 @@ opt-daylight-second-skin/
 │       ├── loop/         files exchanged between Python and Grasshopper in the optimization loop
 │       ├── glazing/      reference case: fully glazed facade (existing state)
 │       ├── perforated/   reference case: uniformly perforated second skin
-│       ├── louvre/       reference case: fixed louvres, 9 variations (Appendix B)
-│       ├── random/       random layouts with the same number of voids as the final design (Appendix C)
+│       ├── louvre/       reference case: fixed louvres, 9 variations (Supplementary Material, S1)
+│       ├── random/       random layouts with the same number of voids as the final design (Supplementary Material, S2)
 │       └── results/      output of the optimization runs
 │           ├── design_run{r}.csv, udi_run{r}.csv   design and UDI chosen in each run
 │           └── archive/  design, UDI, UDI low and UDI up of every iteration of every run
@@ -70,10 +70,10 @@ opt-daylight-second-skin/
 * `validate_runs.py` – independent check of the runs (see [Verification of the results](#-verification-of-the-results))
 * `swap_test.py` – check of the sensitivity ranking with groups of elements (see [Check of the sensitivity ranking](#-check-of-the-sensitivity-ranking))
 * `make_swap_tests.py` – writes the designs of the check of the sensitivity ranking from the saved runs
-* `louvres_table.py` – fixed louvres: openness, daylight metrics and the variation chosen per case (see [Fixed louvres](#-fixed-louvres-appendix-b))
-* `random_test.py` – comparison of the final design with random layouts of equal openness (see [Random layouts](#-random-layouts-appendix-c))
+* `louvres_table.py` – fixed louvres: openness, daylight metrics and the variation chosen per case (see [Fixed louvres](#-fixed-louvres-supplementary-s1))
+* `random_test.py` – comparison of the final design with random layouts of equal openness (see [Random layouts](#-random-layouts-supplementary-s2))
 * `comparison_maps.py` – UDI maps and numbers of the fully glazed facade, the perforated second skin, the louvres and the optimized second skin
-* `paper_figures.py` – figures that combine the four cases: convergence (Fig. 6) and random layouts (Appendix C)
+* `paper_figures.py` – figures that combine the four cases: convergence (Fig. 6) and random layouts (Fig. S1)
 * `gh_components/` – GhPython components of Grasshopper that write the random layouts (`random_full.py`, `row_shuffle.py`)
 * `structural/` – structural sizing of the second skin for wind load (see `src/structural/README.md`)
 
@@ -93,7 +93,7 @@ Two shoebox rooms in Athens, each with east and south orientation (four cases):
 | Narrow-front | 3 × 6 × 3 m | 400 | 20 × 20 |
 | Wide-front | 6 × 3 × 3 m | 800 | 40 × 20 |
 
-* Second skin 25 cm in front of the glazing, elements of 15 × 15 cm.
+* Second skin 25 cm in front of the glazing, elements of 15 × 15 × 12 cm. Void elements are square frames with a 5 mm wall and a 14 × 14 cm clear opening.
 * Work plane at 0.75 m, sensor grid of 15 cm.
 * UDI range 100–2000 lux, target mean UDI 80%.
 * North angle in Grasshopper: south = 0°, east = 270°.
@@ -203,15 +203,15 @@ Result (change after the update):
 | wide_east | +6.10 / +3.58, +3.82 / −2.13 | −0.64 / −0.56, −0.29 / −0.09 |
 | wide_south | +7.44 / +4.04, +5.10 / −0.62 | −0.35 / −0.21, −0.30 / −0.09 |
 
-The reversed choice is the worst in all cases and both phases. The choice of the sensitivities is the best in wide_east and wide_south in both phases, and in narrow_east in phase 1; in narrow_east phase 2 one random choice reduced $\sigma_{UDI}$ slightly more (−0.38 against −0.34), and in narrow_south (iterations 10 and 26 of run 1) both random choices gave slightly larger changes than the sensitivities in both phases.
+The reversed choice gives the smallest change in both quantities of the table (phase 1 mean UDI, phase 2 $\sigma_{UDI}$) in all four cases. In phase 1 $\sigma_{UDI}$, which phase 1 does not target, narrow_south is the exception: all three alternatives, the reversed one included, reduced it more than the sensitivities (reversed −0.54, random −0.61 and −1.19, against −0.44). Over the 12 comparisons (4 cases × 3 alternatives), the sensitivities gave the larger change in phase 1 mean UDI in 10, in phase 1 $\sigma_{UDI}$ in 9 and in phase 2 $\sigma_{UDI}$ in 9. The choice of the sensitivities is the best in wide_east and wide_south in both phases, and in narrow_east in phase 1; in narrow_east phase 2 one random choice reduced $\sigma_{UDI}$ slightly more (−0.38 against −0.34), and in narrow_south (iterations 10 and 26 of run 1) both random choices gave slightly larger changes than the sensitivities in both phases.
 
-## 🪟 Fixed louvres (Appendix B)
+## 🪟 Fixed louvres (Supplementary S1)
 
 Fixed louvres are the reference passive solution. They were not chosen by hand: 9 variations per case were simulated in Grasshopper (Colibri) with the same sensors, occupied hours and Radiance settings as the second skin, and one variation per case is chosen with the rule of the optimization (minimum $\sigma_{UDI}$ among the variations with mean UDI ≥ 80%).
 
 * Blades: vertical on the east facades, horizontal on the south facades; depth $d$ = 12 cm, thickness $t$ = 2 cm, 25 cm in front of the glazing.
 * Files: `data/<case>/louvre/UDIdistance{i}_slope{j}_.csv` (and `UDI_low…`, `UDI_up…`, `ASE…`); `i` = 0, 1, 2 → spacing $s$ = 8, 12, 24 cm ($d/s$ = 1.5, 1.0, 0.5); `j` = 0, 1, 2 → slope 0°, 30°, 45°.
-* Openness (Eq. B.1): $O_p = 1 - (d \sin\alpha + t \cos\alpha)/s$.
+* Openness (Eq. S1): $O_p = \max\left(0,\ 1 - (d \sin\alpha + t \cos\alpha)/s\right)$.
 
 From the root of the repository:
 
@@ -219,7 +219,7 @@ From the root of the repository:
 python src/louvres_table.py
 ```
 
-Chosen variations (Tables B.5 and B.6 of the paper):
+Chosen variations (Tables S1 and S2 of the Supplementary Material; Table 4 of the paper):
 
 | Case | Blades | $d/s$ | Slope | Openness | Mean UDI | $\sigma_{UDI}$ |
 |---|---|---|---|---|---|---|
@@ -228,7 +228,7 @@ Chosen variations (Tables B.5 and B.6 of the paper):
 | narrow_east | vertical | 1.5 | 0° | 75.0% | 86.7% | 4.2 |
 | narrow_south | horizontal | 1.5 | 0° | 75.0% | 91.0% | 2.0 |
 
-## 🎲 Random layouts (Appendix C)
+## 🎲 Random layouts (Supplementary S2)
 
 Does the final design work because of where its voids are, or only because of how many there are? For every case, 99 random layouts with the same number of voids as the final design were simulated (seeds 1–99), with the same model, sensors, weather file, occupied hours and Radiance settings.
 
@@ -241,7 +241,7 @@ From the root of the repository:
 python src/random_test.py
 ```
 
-Expected output (Table C.7 of the paper):
+Expected output (Table S3 of the Supplementary Material):
 
 | Case | Voids | $k$ | $p$ | $Z$ | Random layouts reaching the final design in mean UDI, below 100 lx and lowest sensor |
 |---|---|---|---|---|---|
@@ -269,9 +269,9 @@ The results of the optimized skin are in the sensor order of the pre-runs (`gras
 | Fig. 6 | `paper_figures.py` | `results/convergence_all` |
 | Table 4, Figs. 9–12 | `comparison_maps.py` | `results/<case>/comparison.csv`, `udi_maps_comparison` |
 | Section 3.2 (sensitivity ranking) | `swap_test.py` | printed |
-| Tables B.5, B.6 | `louvres_table.py` | `results/louvres.csv` |
-| Table C.7 | `random_test.py` | `results/random_test.csv`, `random_test.txt` |
-| Appendix C figure | `paper_figures.py` (after `random_test.py` and `louvres_table.py`) | `results/random_layouts` |
+| Supplementary Tables S1, S2 | `louvres_table.py` | `results/louvres.csv` |
+| Supplementary Table S3 | `random_test.py` | `results/random_test.csv`, `random_test.txt` |
+| Supplementary Fig. S1 | `paper_figures.py` (after `random_test.py` and `louvres_table.py`) | `results/random_layouts` |
 | Verification of the runs | `validate_runs.py` | printed |
 
 ## 🧱 Structural Sizing

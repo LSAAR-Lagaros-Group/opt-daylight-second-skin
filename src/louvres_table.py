@@ -2,7 +2,7 @@
 T.O.DAY - fixed louvres as a reference solution (Appendix B of the paper).
 
 For every case it reads the 9 louvre variations simulated in Grasshopper (Colibri),
-computes the openness of each variation (Eq. B.1) and the same daylight metrics as for the
+computes the openness of each variation (Eq. S1) and the same daylight metrics as for the
 second skin, and chooses one variation per case with the same rule as the optimization:
 the minimum sigma UDI among the variations with mean UDI >= 80 %.
 
@@ -53,14 +53,14 @@ def metrics(udi, low, up):
 
 
 def openness(spacing, slope):
-    """Eq. B.1: share of the facade seen open perpendicular to the glazing (%)."""
+    """Eq. S1: share of the facade seen open perpendicular to the glazing (%)."""
     a = math.radians(slope)
     blocked = DEPTH * math.sin(a) + THICKNESS * math.cos(a)
     return max(0.0, 100.0 * (1.0 - blocked / spacing))
 
 
 def blade_type(case):
-    """Vertical blades on the east facades, horizontal on the south facades (Appendix B.1)."""
+    """Vertical blades on the east facades, horizontal on the south facades (Supplementary Material, S1.1)."""
     return "vertical" if case.endswith("east") else "horizontal"
 
 
