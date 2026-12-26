@@ -9,12 +9,12 @@ Chosen designs: mean UDI 89.4-89.7 %, sigma UDI 1.8-1.9 %
 Run diversity (elements that differ between two runs): 5.5 %
 Final geometry: 180 solid of 400 elements (45.0 % solid material)
 Frequency map: worst-case margin of error of F_e (95 %): +/- 0.21
-Uncertainty band (Wilson 95 %): void in 7 to 14 of 21 runs
-Uncertain elements (Wilson 95 % interval contains F* = 0.50): 4.5 %
-    certainly void:   208 elements (52.0 %)
-    uncertain void:    12 elements (3.0 %)
-    uncertain solid:    6 elements (1.5 %)
-    certainly solid:  174 elements (43.5 %)
+Low-agreement band (Wilson 95 %): void in 7 to 14 of 21 runs
+Low-agreement elements (Wilson 95 % interval contains F* = 0.50): 4.5 %
+    high agreement void:   208 elements (52.0 %)
+    low agreement void:     12 elements (3.0 %)
+    low agreement solid:     6 elements (1.5 %)
+    high agreement solid:  174 elements (43.5 %)
 Stability: final design with 10 runs vs 21 runs, elements that change: 0.5 %
 Final geometry, simulated: mean UDI 89.5 %, sigma UDI 2.0 %, target met: yes
 Fully glazed: mean UDI 53.8 %, sigma UDI 33.41, below 100 lx 3.8 %, above 2000 lx 42.4 %, sensors below 80 %: 513 of 800, lowest sensor 5.4 %

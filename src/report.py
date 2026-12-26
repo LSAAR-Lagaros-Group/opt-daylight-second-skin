@@ -9,7 +9,7 @@ Reads (folder OUT_DIR):  log.csv, runs_summary.csv, design_run{r}.csv,
 Writes (same folder), only the figures of the paper:
     convergence.png / .pdf                mean UDI, sigma UDI and solid share per iteration
     frequency_and_uncertainty.png / .pdf  how often every element is void in the R runs,
-                                          and how certain its final state is (Wilson)
+                                          and how far the runs agree on its final state (Wilson)
     udi_maps_comparison.png / .pdf        fully glazed, perforated, second skin:
                                           facade, UDI, UDI < 100 lx, UDI > 2000 lx (one A4 page)
     comparison.csv                        the numbers of the comparison, one line per facade
@@ -441,7 +441,7 @@ def wilson_interval(k, n, z=1.96):
 def frequency_statistics():
     """Statistics of the frequency map:
     - worst-case margin of error of F_e (95 %)
-    - elements whose Wilson interval contains F* (their final state is uncertain)
+    - elements whose Wilson interval contains F* (low agreement on their final state)
     - stability: elements that change in the final design between the first half
       of the runs and all runs"""
     designs = read_run_designs()
@@ -451,8 +451,9 @@ def frequency_statistics():
     n = len(designs[0])
     margin = 1.96 * (0.25 / R) ** 0.5
 
-    # four zones: 0 certainly void, 1 uncertain void, 2 uncertain solid, 3 certainly solid
-    # (the final state comes from F*, the certainty from the Wilson interval)
+    # four zones: 0 high agreement void, 1 low agreement void,
+    # 2 low agreement solid, 3 high agreement solid
+    # (the final state comes from F*, the agreement from the Wilson interval)
     uncertain = []
     zones = []
     for e in range(n):
@@ -467,7 +468,7 @@ def frequency_statistics():
             zones.append(2 if is_uncertain else 3)
     zone_counts = [zones.count(z) for z in range(4)]
 
-    # uncertainty band in number of runs: void in band[0] ... band[1] of R runs
+    # low-agreement band in number of runs: void in band[0] ... band[1] of R runs
     band_runs = [k for k in range(R + 1)
                  if wilson_interval(k, R)[0] <= config.F_STAR <= wilson_interval(k, R)[1]]
     band = (band_runs[0], band_runs[-1]) if band_runs else None
@@ -491,14 +492,14 @@ def frequency_statistics():
             "zones": zones, "zone_counts": zone_counts, "band": band}
 
 
-ZONE_NAMES = ["certainly void", "uncertain void", "uncertain solid", "certainly solid"]
+ZONE_NAMES = ["high agreement void", "low agreement void", "low agreement solid", "high agreement solid"]
 ZONE_COLOURS = ["#ffffff", "#f3c58f", "#c8682a", "#3a3a3a"]
 
 
 def frequency_and_uncertainty_figure(stats):
     """(a) void frequency F_e of every element over the R runs
-       (b) certainty of the final state, four zones: certainly void, uncertain void,
-           uncertain solid, certainly solid. Final state from F*, certainty from the
+       (b) agreement of the runs on the final state, four zones: high agreement void, low agreement
+           void, low agreement solid, high agreement solid. Final state from F*, agreement from the
            95 % Wilson interval of F_e. The final geometry itself is in the comparison maps."""
     F = read_grid(os.path.join(config.OUT_DIR, "frequency_map.csv"))
     ext = facade_extent()
@@ -508,16 +509,17 @@ def frequency_and_uncertainty_figure(stats):
         for row in range(n_rows):
             zones[row][col] = stats["zones"][col * n_rows + row]
 
+    title_loc = "center" if config.ROOM == "narrow" else "left"   # the title (b) is wider than the narrow facade
     fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.7))
     im = axes[0].imshow(F, origin="lower", extent=ext, cmap=SEQ, vmin=0, vmax=1,
                         interpolation="nearest")
-    axes[0].set_title("(a) Void frequency $F_e$, R = %d" % stats["R"], loc="left", color=INK)
+    axes[0].set_title("(a) Void frequency $F_e$, R = %d" % stats["R"], loc=title_loc, color=INK)
     cb = side_colorbar(fig, im, axes[0])
     cb.set_label("$F_e$")
 
     axes[1].imshow(zones, origin="lower", extent=ext, cmap=ListedColormap(ZONE_COLOURS),
                    vmin=0, vmax=3, interpolation="nearest")
-    axes[1].set_title("(b) Certainty of the final state", loc="left", color=INK)
+    axes[1].set_title("(b) Element Agreement (low/high) of the final state", loc=title_loc, color=INK)
     spacer = make_axes_locatable(axes[1]).append_axes("right", size="3%", pad=0.06)
     spacer.axis("off")                                   # same width as panel (a) with its colour bar
     for ax in axes:
@@ -532,7 +534,7 @@ def frequency_and_uncertainty_figure(stats):
                              label="%s: %d (%.1f %%)" % (name, count, 100.0 * count / n)))
     legend_title = None
     if stats["band"] is not None:
-        legend_title = "uncertain = void in %d to %d of %d runs (95 %% Wilson interval contains $F^*$ = %.2f)" % (
+        legend_title = "low agreement = void in %d to %d of %d runs (95 %% Wilson interval contains $F^*$ = %.2f)" % (
             stats["band"][0], stats["band"][1], stats["R"], config.F_STAR)
     fig.tight_layout(rect=[0, 0.16, 1, 1])               # room for the legend under the panels
     legend = fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=4,
@@ -579,15 +581,15 @@ def write_report(log, summary):
                      % stats["margin"])
         if stats["R"] >= 4:
             if stats["band"] is not None:
-                lines.append("Uncertainty band (Wilson 95 %%): void in %d to %d of %d runs"
+                lines.append("Low-agreement band (Wilson 95 %%): void in %d to %d of %d runs"
                              % (stats["band"][0], stats["band"][1], stats["R"]))
-            lines.append("Uncertain elements (Wilson 95 %% interval contains F* = %.2f): %.1f %%"
+            lines.append("Low-agreement elements (Wilson 95 %% interval contains F* = %.2f): %.1f %%"
                          % (config.F_STAR, stats["uncertain_share"]))
             for name, count in zip(ZONE_NAMES, stats["zone_counts"]):
-                lines.append("    %-16s %4d elements (%.1f %%)"
+                lines.append("    %-21s %4d elements (%.1f %%)"
                              % (name + ":", count, 100.0 * count / n_elements))
         else:
-            lines.append("Uncertain elements: not computed, at least 4 runs are needed")
+            lines.append("Low-agreement elements: not computed, at least 4 runs are needed")
         if stats["stability"] is not None:
             h, R_all, changed = stats["stability"]
             lines.append("Stability: final design with %d runs vs %d runs, elements that change: %.1f %%"
@@ -635,9 +637,9 @@ def make_report():
     # 1. convergence
     convergence_figure(log)
 
-    # 2. void frequency and certainty of the final state
+    # 2. void frequency and agreement of the final state
     stats = frequency_statistics()
-    if stats is not None and stats["R"] >= 4:     # with fewer than 4 runs no element can be certain
+    if stats is not None and stats["R"] >= 4:     # with fewer than 4 runs no element can have high agreement
         frequency_and_uncertainty_figure(stats)
 
     # 3. comparison: fully glazed, perforated, second skin (the final geometry)
